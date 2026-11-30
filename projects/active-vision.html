@@ -125,6 +125,22 @@
         <dt><strong>Method 6</strong>Local 2-D warp</dt>
         <dd><span class="verdict verdict--neg">Stopped at the bound.</span>A free 2-D warp can magnify a region without stretching its whole row and column. With an oracle saliency, the best 2-D configuration is 0.03 to 0.62 points below Method 5&rsquo;s separable warp at every scale and for both models, against a +0.5 rule, and strong local warps cost up to 5.4 points.</dd>
       </div>
+      <div>
+        <dt><strong>Method 7</strong>Guided upsampling</dt>
+        <dd><span class="verdict">Open, on train.</span>The low-scale prediction is upsampled with the full-resolution frame as a guide. For PIDNet-S every configuration falls below the full frame at its own scale (best &minus;1.99). For BiSeNetV2, two configurations at scale 0.25 gain +0.53 if the upsampling costs nothing, so their T4 timing decides.</dd>
+      </div>
+      <div>
+        <dt><strong>Method 8</strong>Per-frame scale, oracle</dt>
+        <dd><span class="verdict">Bound passes.</span>Choosing each frame&rsquo;s input scale with an oracle beats the full-frame curve at equal mean latency by +4.85 (PIDNet-S, 7.04&nbsp;ms budget) and +2.08 (BiSeNetV2). Only PIDNet-S keeps the +1.0 margin when the oracle&rsquo;s choice is one frame old (+1.08).</dd>
+      </div>
+      <div>
+        <dt><strong>Method 9</strong>Per-frame scale, selector</dt>
+        <dd><span class="verdict verdict--neg">Stopped on train.</span>Two realisable selectors for PIDNet-S, reading the clip&rsquo;s own past outputs, reach &minus;0.89 and +0.06 against the curve, far from the oracle&rsquo;s +4.85.</dd>
+      </div>
+      <div>
+        <dt><strong>Method 10</strong>Slow-branch reuse</dt>
+        <dd><span class="verdict">Passes gate 1 on train.</span>Still frozen, but no longer model-agnostic: both backbones have a slow, low-resolution semantic branch, which is reused for K frames while the fast branch runs on every frame (the Clockwork Convnets idea, 2016). At scale 0.5, PIDNet-S gains +1.57 [+0.58, +2.25] mIoU at 5.52&nbsp;ms (K&nbsp;=&nbsp;2) and +1.39 at 5.24&nbsp;ms (K&nbsp;=&nbsp;3), with better moving-object recall. BiSeNetV2 fails (best +0.13). Gate 1 passed on 2026-11-29.</dd>
+      </div>
     </dl>
 
     <h2>What I take from it</h2>
@@ -134,12 +150,15 @@
       instead of cropping it helps a little at the same input size (up to +0.8 points with a fixed warp), but never
       clearly beats a full frame given the same time, and a free 2-D warp does no better. Negative results with
       a fixed protocol are still results: each one rules out a family of designs before anyone spends a month training
-      a policy for it.
+      a policy for it. The first variant to clear its pre-registered gate does not crop or warp at all: it reuses
+      PIDNet-S&rsquo;s slow branch across frames, and so far only on train.
     </p>
 
     <h2>Next</h2>
     <ul>
-      <li>In progress, on train only: guided upsampling of low-scale predictions, and choosing the input scale frame by frame.</li>
+      <li>Streamed T4 timing of Method 10&rsquo;s two PIDNet-S finalists, then a single reading on val.</li>
+      <li>T4 timing of Method 7&rsquo;s two BiSeNetV2 finalists.</li>
+      <li>Drafted: fine-tuning the segmenter on warped frames, the first step that changes the model&rsquo;s weights.</li>
       <li>The same readings on an embedded GPU, where only the latency tables change.</li>
     </ul>
 

@@ -135,6 +135,18 @@
                 <dt><strong>Method 6</strong>Local 2-D warp</dt>
                 <dd><span class="verdict verdict--neg">Stopped</span>Even with an oracle, the best 2-D warp stays 0.03 to 0.62 points below Method 5&rsquo;s separable warp, against a +0.5 pass rule.</dd>
               </div>
+              <div>
+                <dt><strong>Method 7</strong>Guided upsampling</dt>
+                <dd><span class="verdict">Open</span>Negative for PIDNet-S. For BiSeNetV2, +0.53 at scale 0.25 if the upsampling costs nothing; T4 timing decides.</dd>
+              </div>
+              <div>
+                <dt><strong>Methods 8&ndash;9</strong>Per-frame scale</dt>
+                <dd><span class="verdict verdict--neg">Stopped</span>An oracle choosing each frame&rsquo;s scale gains +4.85 at equal latency, but realisable selectors reach only &minus;0.89 and +0.06.</dd>
+              </div>
+              <div>
+                <dt><strong>Method 10</strong>Slow-branch reuse</dt>
+                <dd><span class="verdict">Passes on train</span>Reusing PIDNet-S&rsquo;s slow branch for 2 frames gains +1.57 mIoU at 5.52&nbsp;ms against the full-frame curve. Streamed T4 timing is next.</dd>
+              </div>
             </dl>
           </div>
           <div>
@@ -143,7 +155,8 @@
               On a T4, a full frame at a slightly higher scale is cheap, and glimpses lack the context the backbone needs.
               The ceiling is the glimpse itself: a frozen model on crops stays below the same model on the whole frame,
               whatever is selected or remembered. A single pass on a warped frame avoids crops, and a fixed warp gains up
-              to +0.8 points at the same input size, but a full frame given the same time does as well.
+              to +0.8 points at the same input size, but a full frame given the same time does as well. The first gain
+              that holds on train comes from reusing work across frames, not from looking at less of each one.
             </p>
             <div class="research__links">
               <a href="projects/active-vision.html" class="btn btn--primary">Project page</a>
