@@ -1394,8 +1394,37 @@ img {
   color: var(--c-road);
 }
 
+.research-fig__controls .pk-play {
+  flex: 0 0 3.25rem;
+  display: grid;
+  place-items: center;
+}
+
+.pk-play__icon {
+  display: block;
+  width: 10px;
+  height: 12px;
+  border-left: 3px solid currentColor;
+  border-right: 3px solid currentColor;
+}
+
+.pk-play[data-state="paused"] .pk-play__icon {
+  width: 0;
+  height: 0;
+  border-left: 10px solid currentColor;
+  border-right: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+
+.research-fig__controls .pk-play[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--ground-alt);
+}
+
 @media (max-width: 600px) {
   .research-fig--pk canvas { aspect-ratio: 4 / 3; }
+  .research-fig--pk .research-fig__controls button[data-step] { flex: 1 1 0; padding: 0.7rem 0.4rem; }
 }
 
 .research__status--paused::before {
