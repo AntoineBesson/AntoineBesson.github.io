@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Plato's Key for World Models: can a closed-form rotation move one vision model's features into another model's world model, and can a few active-vision glimpses stand in for the full view? Research in progress by Antoine Besson." />
   <title>Plato's Key for World Models | Antoine Besson</title>
-  <link rel="stylesheet" href="../style.css?v=labelmap-4" />
+  <link rel="stylesheet" href="../style.css?v=labelmap-5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Hanken+Grotesk:ital,wght@0,400;0,600;1,400&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -67,10 +67,6 @@
       V-JEPA&nbsp;2 and CanViT. The second half moves to active vision: if CanViT only takes a few glimpses of the scene,
       can its rotated canvas stand in for a full view, and how many glimpses does that take?
     </p>
-    <p>
-      The geometric version of this question (do two models retrieve the same image?) is already being asked. The test
-      here is functional: does the world model still plan.
-    </p>
 
     <figure class="research-fig research-fig--pk" data-figure="pkswap">
       <canvas role="img" aria-label="Animated three-step illustration: a scene is encoded by DINOv2 and by a donor model, the donor features are rotated and scaled onto DINOv2 features, and the frozen DINO-WM plans a push of the T block to its goal."></canvas>
@@ -78,9 +74,18 @@
         <button type="button" data-step="0" data-text="Encode. DINO-WM was trained on DINOv2 features (rings). A donor model sees the same frames, but its features (dots) live in a space of their own: same colour, same frame." aria-pressed="true"><span class="pk-step-n">1</span>Encode</button>
         <button type="button" data-step="1" data-text="Map. A rotation R and a scale s, fitted in closed form on frames from the world model&rsquo;s own training trajectories, carry the donor&rsquo;s features onto DINOv2&rsquo;s." aria-pressed="false"><span class="pk-step-n">2</span>Map</button>
         <button type="button" data-step="2" data-text="Plan. The frozen world model predicts and plans from the mapped donor features: it samples action sequences, rolls each one out in feature space and keeps the one that ends closest to the goal." aria-pressed="false"><span class="pk-step-n">3</span>Plan</button>
+        <button type="button" class="pk-play" data-play aria-pressed="false" aria-label="Pause animation"><span class="pk-play__icon" aria-hidden="true"></span></button>
       </div>
-      <figcaption><span class="fig-num">Figure 1.</span> <span data-note></span> An illustration of the method, not data.</figcaption>
+      <figcaption><span class="fig-num">Figure 1.</span> <span data-caption></span> An illustration of the method, not data.</figcaption>
     </figure>
+
+    <h2>Why it matters</h2>
+    <p>If a single rotation is enough, three things follow. Each is a hypothesis this project tests, not a result.</p>
+    <ul>
+      <li><strong>Swap the eyes, keep the brain.</strong> A world model is costly to train: DINO-WM learns a predictor for each environment on top of one frozen encoder. A closed-form map, fitted in seconds on a few thousand frames, would let the same predictor run on a newer encoder, or on a smaller and faster one for a robot, without retraining it.</li>
+      <li><strong>Look less, plan the same.</strong> On limited hardware, most of the cost of a decision is looking. If a canvas built from a few glimpses plans as well as the full view, a robot can process a fraction of the pixels per step. The second half of the project measures how many glimpses planning actually needs.</li>
+      <li><strong>Test the Platonic representation hypothesis where it counts.</strong> The hypothesis says large vision models converge on a shared representation of the world. The evidence so far is mostly geometric: two models agree on which images look alike. Planning is a harder test, because a world model has to predict how objects move and what an action does. If a world model trained on one model&rsquo;s features still predicts and plans with another&rsquo;s after a rotation, the shared part includes the physics. If geometry aligns but planning fails, that gap is a finding too.</li>
+    </ul>
 
     <h2>What is being built</h2>
     <p>The repository&rsquo;s first stage (encoders, alignment maps and the DINO-WM adapter) is in place. The work below is on open branches and has not been read on real runs yet.</p>
@@ -113,8 +118,9 @@
         <button type="button" data-step="0" data-text="Glimpse. CanViT looks at the scene a piece at a time. Coarse-to-fine order: the whole scene at low resolution first, then each quadrant at full resolution." aria-pressed="true"><span class="pk-step-n">1</span>Glimpse</button>
         <button type="button" data-step="1" data-text="Canvas. Each glimpse is written into a canvas on the world model&rsquo;s own 14 &times; 14 token grid. Cells seen only coarsely stay blurry." aria-pressed="false"><span class="pk-step-n">2</span>Canvas</button>
         <button type="button" data-step="2" data-text="Plan. The canvas, rotated with the CanViT map, replaces the full view: the world model plans from what has been seen so far." aria-pressed="false"><span class="pk-step-n">3</span>Plan</button>
+        <button type="button" class="pk-play" data-play aria-pressed="false" aria-label="Pause animation"><span class="pk-play__icon" aria-hidden="true"></span></button>
       </div>
-      <figcaption><span class="fig-num">Figure 2.</span> <span data-note></span> Pixels seen counts a pixel only once it has been seen at native resolution (128&nbsp;px glimpses on a 224&nbsp;px frame). An illustration, not data.</figcaption>
+      <figcaption><span class="fig-num">Figure 2.</span> <span data-caption></span> Pixels seen counts a pixel only once it has been seen at native resolution (128&nbsp;px glimpses on a 224&nbsp;px frame). An illustration, not data.</figcaption>
     </figure>
 
     <h2>Protocol</h2>
@@ -131,8 +137,9 @@
         <button type="button" data-step="0" data-text="Fitted. The map is fitted on matching frames, so each mapped donor feature lands on its own frame&rsquo;s DINOv2 feature. Lines join the two." aria-pressed="true"><span class="pk-step-n">1</span>Fitted</button>
         <button type="button" data-step="1" data-text="Random rotation. The cloud has the right shape but sits in the wrong place: every frame is mapped onto some other frame." aria-pressed="false"><span class="pk-step-n">2</span>Random</button>
         <button type="button" data-step="2" data-text="Shuffled pairs. A map fitted on mismatched frames finds no common structure and shrinks everything towards the middle." aria-pressed="false"><span class="pk-step-n">3</span>Shuffled</button>
+        <button type="button" class="pk-play" data-play aria-pressed="false" aria-label="Pause animation"><span class="pk-play__icon" aria-hidden="true"></span></button>
       </div>
-      <figcaption><span class="fig-num">Figure 3.</span> <span data-note></span> Floors are expected to fail; a fitted map only counts if it plans well above them. An illustration, not data.</figcaption>
+      <figcaption><span class="fig-num">Figure 3.</span> <span data-caption></span> Floors are expected to fail; a fitted map only counts if it plans well above them. An illustration, not data.</figcaption>
     </figure>
 
     <h2>Next</h2>
@@ -165,6 +172,6 @@
   </footer>
 
   <script src="../script.js?v=labelmap-2"></script>
-  <script src="../figures.js?v=labelmap-4" defer></script>
+  <script src="../figures.js?v=labelmap-5" defer></script>
 </body>
 </html>
