@@ -3,6 +3,7 @@
    - glimpse : foveated segmentation pipeline (Active Vision)
    - heston  : Heston Monte Carlo paths (Trading Bot)
    - gesture : ST-GCN hand skeleton (NeuroCalc)
+   - pkswap, pkglimpse, pkfloors : Plato's Key steppers
    No dependencies. Every loop pauses offscreen and has a
    prefers-reduced-motion path that renders a still frame.
    =================================================== */
@@ -904,6 +905,396 @@
   }
 
   /* ===================================================
+     Plato's Key figures: 3-step steppers
+     - pkswap    : encode, map (x -> sRx), plan
+     - pkglimpse : glimpses, canvas, plan
+     - pkfloors  : fitted rotation vs the two floors
+     Each figure is one looping timeline split in 3 steps.
+     Clicking a step plays it and holds; reduced motion
+     shows the end state of the chosen step.
+     =================================================== */
+  const PK_STEP_MS = 5200;
+  const PK_PAL = [[128, 64, 128], [0, 0, 142], [70, 130, 180], [107, 142, 35], [220, 20, 60], [190, 153, 153]];
+  const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
+  const pkCol = {
+    car: () => (isDark() ? "#3a3aff" : "#00008e"),
+    sky: () => "#4682b4",
+    road: () => "#804080",
+    block: () => (isDark() ? "#999999" : "#464646"),
+    sign: () => "#dcdc00",
+  };
+  const palAt = (u, a) => {
+    const x = clamp(u, 0, 0.9999) * (PK_PAL.length - 1), i = Math.floor(x), f = x - i;
+    const c0 = PK_PAL[i], c1 = PK_PAL[Math.min(i + 1, PK_PAL.length - 1)];
+    return rgb([lerp(c0[0], c1[0], f) | 0, lerp(c0[1], c1[1], f) | 0, lerp(c0[2], c1[2], f) | 0], a);
+  };
+
+  function pkStepper(fig, render) {
+    const cv = fig.querySelector("canvas");
+    const ctx = cv.getContext("2d");
+    const buttons = Array.from(fig.querySelectorAll("[data-step]"));
+    const note = fig.querySelector("[data-note]");
+    const notes = buttons.map((b) => b.dataset.text || "");
+    let W = 1, H = 1, dpr = 1, step = 0, t = 0, auto = !REDUCED, clock = 0;
+
+    function show(i) {
+      step = i;
+      buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+      if (note) note.textContent = notes[i];
+    }
+    buttons.forEach((b, k) => b.addEventListener("click", () => { auto = false; t = 0; show(k); runner.request(); }));
+    show(0);
+
+    function draw(now, dt) {
+      if (!REDUCED) { t += dt; clock += dt; }
+      if (auto && t > PK_STEP_MS) { t = 0; show((step + 1) % buttons.length); }
+      const p = REDUCED ? 1 : clamp(t / (PK_STEP_MS * 0.85), 0, 1);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, W, H);
+      const narrow = W / dpr < 520;
+      render(ctx, { W, H, dpr, step, p, narrow, clock: REDUCED ? 0 : clock, u: Math.max(Math.min(W / 720, H / 405), narrow ? 0.66 * dpr : 0) });
+      return true;
+    }
+    const runner = mount(cv, { resize: (w, h, d) => { W = w; H = h; dpr = d; }, draw });
+  }
+
+  function pkText(ctx, s, x, y, k, o) {
+    const q = o || {};
+    ctx.font = `${q.weight || 500} ${Math.round((q.size || 11) * k)}px ${q.body ? '"Hanken Grotesk", system-ui, sans-serif' : MONO}`;
+    ctx.textAlign = q.align || "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = q.color || theme.muted; ctx.globalAlpha = q.alpha == null ? 1 : q.alpha;
+    ctx.fillText(s, x, y); ctx.globalAlpha = 1; ctx.textAlign = "left";
+  }
+
+  function pkArrow(ctx, x0, y0, x1, y1, k, alpha) {
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.strokeStyle = theme.ink; ctx.fillStyle = theme.ink; ctx.lineWidth = 1.5 * k;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    const a = Math.atan2(y1 - y0, x1 - x0), L = 7 * k;
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - L * Math.cos(a - 0.45), y1 - L * Math.sin(a - 0.45));
+    ctx.lineTo(x1 - L * Math.cos(a + 0.45), y1 - L * Math.sin(a + 0.45));
+    ctx.fill(); ctx.globalAlpha = 1;
+  }
+
+  function pkChip(ctx, s, x, y, k, bg, fg) {
+    ctx.font = `600 ${Math.round(11 * k)}px ${MONO}`;
+    const w = ctx.measureText(s).width + 14 * k, h = 22 * k;
+    ctx.fillStyle = bg; ctx.fillRect(x - w / 2, y - h / 2, w, h);
+    ctx.fillStyle = fg || "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(s, x, y + 0.5 * k); ctx.textAlign = "left";
+    return w;
+  }
+
+  // ——— a PushT-like scene: arena, goal outline, T block, agent ———
+  const T_START = { x: 0.34, y: 0.64, a: 1.05 }, T_GOAL = { x: 0.6, y: 0.4, a: 0 };
+  function tPose(q) {
+    const e = easeInOut(clamp(q, 0, 1));
+    return { x: lerp(T_START.x, T_GOAL.x, e), y: lerp(T_START.y, T_GOAL.y, e), a: lerp(T_START.a, T_GOAL.a, e) };
+  }
+  function tPath(ctx, x, y, s, pose) {
+    ctx.save(); ctx.translate(x + pose.x * s, y + pose.y * s); ctx.rotate(pose.a);
+    const bw = 0.36 * s, bh = 0.09 * s, sw = 0.09 * s, sh = 0.25 * s;
+    ctx.beginPath();
+    ctx.rect(-bw / 2, -(bh + sh) / 2, bw, bh);
+    ctx.rect(-sw / 2, -(bh + sh) / 2 + bh, sw, sh);
+    ctx.restore();
+  }
+  function agentPos(q) {
+    const pose = tPose(q), back = tPose(Math.max(0, q - 0.08));
+    let dx = pose.x - back.x, dy = pose.y - back.y; const n = Math.hypot(dx, dy) || 1;
+    if (q <= 0.0 || n < 1e-4) { dx = 0.7; dy = -0.7; } else { dx /= n; dy /= n; }
+    return { x: pose.x - dx * 0.2, y: pose.y - dy * 0.2 };
+  }
+  function drawScene(ctx, x, y, s, q, k, opts) {
+    const o = opts || {};
+    ctx.fillStyle = theme.bgAlt; ctx.fillRect(x, y, s, s);
+    ctx.strokeStyle = theme.light; ctx.lineWidth = 1 * k; ctx.strokeRect(x, y, s, s);
+    tPath(ctx, x, y, s, T_GOAL);
+    ctx.setLineDash([4 * k, 3 * k]); ctx.strokeStyle = pkCol.road(); ctx.lineWidth = 1.5 * k; ctx.stroke(); ctx.setLineDash([]);
+    if (o.noBlock) return;
+    tPath(ctx, x, y, s, tPose(q)); ctx.fillStyle = pkCol.block(); ctx.fill();
+    const a = agentPos(q);
+    ctx.fillStyle = pkCol.car(); ctx.beginPath(); ctx.arc(x + a.x * s, y + a.y * s, 0.035 * s, 0, TAU); ctx.fill();
+  }
+
+  // ——— a 2-D "feature cloud": a curved band, coloured along its length ———
+  function makeCloud(n, seed) {
+    const r = rng(seed), pts = [];
+    const gauss = () => Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(TAU * r());
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), v = u * 2 - 1;
+      pts.push({ u, x: v * 0.95 + gauss() * 0.04, y: 0.55 * v * v - 0.3 + gauss() * 0.06 + (u > 0.8 ? -0.25 * (u - 0.8) * 5 : 0) });
+    }
+    return pts;
+  }
+  const xf = (pt, ang, sc, dx, dy) => ({ x: sc * (pt.x * Math.cos(ang) - pt.y * Math.sin(ang)) + dx, y: sc * (pt.x * Math.sin(ang) + pt.y * Math.cos(ang)) + dy });
+  function drawRings(ctx, pts, cx, cy, R, k, alpha) {
+    ctx.lineWidth = 1.5 * k;
+    pts.forEach((p) => { ctx.strokeStyle = palAt(p.u, alpha); ctx.beginPath(); ctx.arc(cx + p.x * R, cy + p.y * R, 5 * k, 0, TAU); ctx.stroke(); });
+  }
+  function drawDots(ctx, pts, cx, cy, R, k, alpha) {
+    pts.forEach((p) => { ctx.fillStyle = palAt(p.u, alpha); ctx.beginPath(); ctx.arc(cx + p.x * R, cy + p.y * R, 3.2 * k, 0, TAU); ctx.fill(); });
+  }
+
+  /* ——— Figure: the swap ——— */
+  function pkSwapFigure(fig) {
+    const cloud = makeCloud(26, 7);
+    const D_ANG = 2.1, D_SC = 0.62;
+    const r = rng(11);
+    const jit = cloud.map(() => [(r() - 0.5) * 0.08, (r() - 0.5) * 0.08]);
+    pkStepper(fig, (ctx, S) => {
+      const { W, H, step, p, clock, narrow } = S, k = S.u * 1.15;
+      const s = Math.min(H * 0.56, W * 0.3), sx = W * 0.04, sy = (H - s) / 2;
+      const R = Math.min(H * 0.2, W * 0.12), rcx = W * 0.8, rcy = H * 0.3, dcy = H * 0.72;
+      const mid = W * 0.5;
+
+      // left: the scene (moves only while planning)
+      const q = step === 2 ? clamp((p - 0.15) / 0.8, 0, 1) : 0;
+      drawScene(ctx, sx, sy, s, q, k);
+      pkText(ctx, "observation", sx, sy - 12 * k, k);
+
+      // the two encoders
+      const encA = step === 0 ? clamp(p * 3, 0, 1) : 1;
+      pkChip(ctx, "DINOv2", mid, rcy, k, pkCol.sky());
+      pkChip(ctx, "donor", mid, dcy, k, pkCol.car());
+      pkArrow(ctx, sx + s + 8 * k, sy + s * 0.4, mid - 40 * k, rcy + 4 * k, k, 0.5 * encA + 0.2);
+      pkArrow(ctx, sx + s + 8 * k, sy + s * 0.6, mid - 34 * k, dcy - 4 * k, k, 0.5 * encA + 0.2);
+
+      // recipient cloud (rings), donor cloud (dots)
+      const shown = step === 0 ? Math.floor(easeOut(clamp(p * 1.4, 0, 1)) * cloud.length) : cloud.length;
+      const rec = cloud.slice(0, shown);
+      drawRings(ctx, rec, rcx, rcy, R, k, 0.9);
+      pkText(ctx, narrow ? "DINOv2 space" : "what DINO-WM was trained on", rcx, rcy - R * 0.95 - 4 * k, k, { align: "center" });
+
+      let m = 0;
+      if (step === 1) m = easeInOut(clamp((p - 0.1) / 0.75, 0, 1));
+      if (step === 2) m = 1;
+      const ang = lerp(D_ANG, 0, m), sc = lerp(D_SC, 1, m), cy = lerp(dcy, rcy, m);
+      const don = cloud.slice(0, shown).map((pt, i) => {
+        const b = xf(pt, ang, sc, 0, 0);
+        return { u: pt.u, x: b.x + jit[i][0] * m, y: b.y + jit[i][1] * m };
+      });
+      drawDots(ctx, don, rcx, cy, R, k, 1);
+      pkArrow(ctx, mid + 36 * k, rcy, rcx - R * 1.1, rcy, k, 0.25);
+      pkArrow(ctx, mid + 32 * k, dcy, rcx - R * 1.1, dcy, k, 0.25 * (1 - m));
+      if (step === 0) pkText(ctx, narrow ? "donor space" : "same scene, another model", rcx, dcy + R * 0.95 + 4 * k, k, { align: "center" });
+
+      if (step >= 1) {
+        const chipX = W * 0.65, chipY = H * 0.51;
+        pkChip(ctx, "x ↦ sRx", chipX, chipY, k, pkCol.sign(), "#111317");
+        if (step === 1) pkText(ctx, `R ${Math.round((ang * 180) / Math.PI)}°   s ${sc.toFixed(2)}`, chipX, chipY + 22 * k, k, { align: "center" });
+      }
+      if (step === 2) {
+        // the frozen world model plans with the mapped features
+        pkChip(ctx, narrow ? "DINO-WM" : "DINO-WM · frozen", rcx, H * 0.6, k, pkCol.sky());
+        // candidate action sequences (CEM samples), best one in accent
+        const a = agentPos(q), ax = sx + a.x * s, ay = sy + a.y * s;
+        const rr = rng(3 + Math.floor(clock / 900));
+        ctx.lineWidth = 1 * k;
+        for (let c = 0; c < 9; c++) {
+          const ex = ax + (rr() - 0.3) * s * 0.5, ey = ay + (rr() - 0.7) * s * 0.5;
+          ctx.strokeStyle = theme.muted; ctx.globalAlpha = 0.35 * (1 - q);
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax + ex) / 2 + (rr() - 0.5) * s * 0.2, (ay + ey) / 2, ex, ey); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        const g = agentPos(1);
+        ctx.strokeStyle = theme.accent; ctx.lineWidth = 2 * k; ctx.setLineDash([5 * k, 4 * k]);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(sx + g.x * s, sy + g.y * s); ctx.stroke(); ctx.setLineDash([]);
+        // predicted latents, one per step ahead
+        const n = 5, cw = W * 0.045, gap = 6 * k, x0 = rcx - (n * cw + (n - 1) * gap) / 2, y0 = H * 0.72;
+        for (let i = 0; i < n; i++) {
+          const on = clamp(p * 6 - i, 0, 1);
+          const rq = rng(40 + i);
+          for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 4; gx++) {
+            ctx.fillStyle = palAt(rq(), 0.85 * on);
+            ctx.fillRect(x0 + i * (cw + gap) + (gx * cw) / 4, y0 + (gy * cw) / 4, cw / 4 - 1 * k, cw / 4 - 1 * k);
+          }
+        }
+        pkText(ctx, narrow ? "k = 1 … 5" : "predicted features, k = 1 … 5", rcx, y0 + cw + 12 * k, k, { align: "center" });
+      }
+    });
+  }
+
+  /* ——— Figure: planning from glimpses ——— */
+  function pkGlimpseFigure(fig) {
+    const N = 14;
+    // quadrant order: Z-order, as in coarse-to-fine
+    const QUADS = [[0, 0], [1, 0], [0, 1], [1, 1]];
+    const sceneCv = canvas(140, 140), sctx = sceneCv.getContext("2d");
+    let classes = null, clsKey = "";
+    function buildClasses() {
+      const key = isDark() ? "d" : "l";
+      if (classes && clsKey === key) return;
+      clsKey = key;
+      // rasterise the start scene on a fine grid and keep the majority class per canvas cell
+      const M = 140; sctx.setTransform(1, 0, 0, 1, 0, 0);
+      sctx.fillStyle = "#000"; sctx.fillRect(0, 0, M, M);
+      tPath(sctx, 0, 0, M, T_GOAL); sctx.fillStyle = "#f00"; sctx.fill();
+      tPath(sctx, 0, 0, M, tPose(0)); sctx.fillStyle = "#0f0"; sctx.fill();
+      const a = agentPos(0); sctx.fillStyle = "#00f"; sctx.beginPath(); sctx.arc(a.x * M, a.y * M, 0.035 * M, 0, TAU); sctx.fill();
+      const d = sctx.getImageData(0, 0, M, M).data, c = M / N;
+      classes = [];
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const cnt = [0, 0, 0, 0];
+        for (let y = Math.floor(j * c); y < (j + 1) * c; y++) for (let x = Math.floor(i * c); x < (i + 1) * c; x++) {
+          const o = (y * M + x) * 4;
+          cnt[d[o + 1] > 128 ? 1 : d[o + 2] > 128 ? 2 : d[o] > 128 ? 3 : 0]++;
+        }
+        const tot = c * c;
+        classes.push(cnt[2] > tot * 0.15 ? 2 : cnt[1] > tot * 0.3 ? 1 : cnt[3] > tot * 0.15 ? 3 : 0);
+      }
+    }
+    const clsColor = (c) => [theme.bgAlt, pkCol.block(), pkCol.car(), pkCol.road()][c];
+
+    // glimpse t (1-based): 1 = whole scene at low resolution, 2..5 = quadrants at full resolution
+    const glimpseBox = (t) => (t <= 1 ? [0, 0, 1, 1] : [QUADS[t - 2][0] * 0.5, QUADS[t - 2][1] * 0.5, 0.5, 0.5]);
+    // documented geometry: 128 px glimpses on a 224 px frame -> 0.33 after the first, 1.0 after the 4 quadrants
+    const pixelsSeen = (t) => (t <= 0 ? 0 : t === 1 ? 0.33 : Math.min(1, 0.33 + (t - 1) * (0.67 / 4)));
+
+    pkStepper(fig, (ctx, S) => {
+      const { W, H, step, p, narrow } = S, k = S.u * 1.15;
+      buildClasses();
+      const s = Math.min(H * 0.66, W * 0.36), sx = W * 0.04, sy = H * 0.12;
+      const gs = Math.min(H * 0.5, W * 0.3), gx = W * 0.46, gy = H * 0.12 + (s - gs) / 2;
+      const cell = gs / N;
+
+      // glimpse count over the steps: step 1 takes glimpses 1..5, step 2 replays fast with the canvas, step 3 holds 5
+      let tf;
+      if (step === 0) tf = p * 5.2;
+      else if (step === 1) tf = p * 5.2;
+      else tf = 5;
+      const t = clamp(Math.floor(tf) + (tf > 0 ? 1 : 0), 0, 5);
+      const within = tf - Math.floor(tf);
+
+      // scene: unseen = hatched, seen coarsely = blocky label cells, seen sharply = the real scene
+      const q = step === 2 ? clamp((p - 0.25) / 0.7, 0, 1) : 0;
+      ctx.fillStyle = theme.bgAlt; ctx.fillRect(sx, sy, s, s);
+      if (t >= 1) {
+        const B = 4, bc = s / B;
+        for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {
+          const ci = classes[Math.floor((j + 0.5) * N / B) * N + Math.floor((i + 0.5) * N / B)];
+          ctx.fillStyle = clsColor(ci); ctx.globalAlpha = ci ? 0.45 : 1;
+          ctx.fillRect(sx + i * bc, sy + j * bc, bc + 0.5, bc + 0.5);
+        }
+        ctx.globalAlpha = 1;
+        for (let g = 2; g <= t; g++) {
+          const b = glimpseBox(g);
+          ctx.save(); ctx.beginPath(); ctx.rect(sx + b[0] * s, sy + b[1] * s, b[2] * s, b[3] * s); ctx.clip();
+          ctx.fillStyle = theme.bgAlt; ctx.fillRect(sx, sy, s, s);
+          drawScene(ctx, sx, sy, s, step === 2 ? q : 0, k);
+          ctx.restore();
+        }
+      } else {
+        ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, s, s); ctx.clip();
+        ctx.strokeStyle = theme.light; ctx.lineWidth = 1 * k;
+        for (let d = -s; d < s; d += 9 * k) { ctx.beginPath(); ctx.moveTo(sx + d, sy + s); ctx.lineTo(sx + d + s, sy); ctx.stroke(); }
+        ctx.restore();
+      }
+      if (step === 2) {
+        // the plan made from the canvas, drawn over the scene
+        ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, s, s); ctx.clip();
+        drawScene(ctx, sx, sy, s, q, k);
+        const a0 = agentPos(0), a1 = agentPos(1);
+        ctx.strokeStyle = theme.accent; ctx.lineWidth = 2 * k; ctx.setLineDash([5 * k, 4 * k]);
+        ctx.beginPath(); ctx.moveTo(sx + a0.x * s, sy + a0.y * s); ctx.lineTo(sx + a1.x * s, sy + a1.y * s); ctx.stroke(); ctx.setLineDash([]);
+        ctx.restore();
+      }
+      ctx.strokeStyle = theme.light; ctx.lineWidth = 1 * k; ctx.strokeRect(sx, sy, s, s);
+
+      // the current glimpse box
+      if (step < 2 && t >= 1) {
+        const b = glimpseBox(t), pulse = 1 - within;
+        ctx.strokeStyle = pkCol.sign(); ctx.lineWidth = (2 + 2 * pulse) * k;
+        ctx.strokeRect(sx + b[0] * s + 1 * k, sy + b[1] * s + 1 * k, b[2] * s - 2 * k, b[3] * s - 2 * k);
+        ctx.strokeStyle = "#111317"; ctx.lineWidth = 1 * k;
+        ctx.strokeRect(sx + b[0] * s - 1 * k, sy + b[1] * s - 1 * k, b[2] * s + 2 * k, b[3] * s + 2 * k);
+      }
+      pkText(ctx, `${narrow ? "t" : "glimpses t"} = ${t}`, sx, sy - 12 * k, k, { color: theme.ink, weight: 600 });
+      if (!narrow) pkText(ctx, t <= 1 ? "whole scene, low resolution" : "one quadrant, full resolution", sx + s, sy - 12 * k, k, { align: "right", size: 9.5 });
+
+      // pixels seen bar
+      const by = sy + s + 16 * k, ps = pixelsSeen(t);
+      ctx.fillStyle = theme.bgAlt; ctx.fillRect(sx, by, s, 6 * k);
+      ctx.fillStyle = theme.accent; ctx.fillRect(sx, by, s * ps, 6 * k);
+      pkText(ctx, `${narrow ? "pixels seen" : "pixels seen at full resolution"}  ${Math.round(ps * 100)}%`, sx, by + 18 * k, k);
+
+      // canvas on the 14 x 14 token grid
+      const showGrid = step >= 1;
+      ctx.globalAlpha = showGrid ? 1 : 0.25;
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const fx = (i + 0.5) / N, fy = (j + 0.5) / N;
+        let level = 0;
+        for (let g = 1; g <= t; g++) {
+          const b = glimpseBox(g);
+          if (fx >= b[0] && fx < b[0] + b[2] && fy >= b[1] && fy < b[1] + b[3]) level = Math.max(level, g === 1 ? 1 : 2);
+        }
+        let c = classes[j * N + i];
+        if (level === 1) { const bj = Math.floor(j / (N / 4)), bi = Math.floor(i / (N / 4)); c = classes[Math.floor((bj + 0.5) * N / 4) * N + Math.floor((bi + 0.5) * N / 4)]; }
+        ctx.fillStyle = level === 0 ? theme.bgAlt : clsColor(c);
+        const a0 = ctx.globalAlpha;
+        if (level === 1 && c) ctx.globalAlpha = a0 * 0.45;
+        ctx.fillRect(gx + i * cell, gy + j * cell, cell - 1 * k, cell - 1 * k);
+        ctx.globalAlpha = a0;
+      }
+      ctx.globalAlpha = 1;
+      pkText(ctx, narrow ? "canvas 14 × 14" : "CanViT canvas, 14 × 14", gx, gy - 12 * k, k, { color: showGrid ? theme.ink : theme.muted, weight: 600 });
+      pkArrow(ctx, sx + s + 10 * k, sy + s / 2, gx - 10 * k, gy + gs / 2, k, showGrid ? 0.7 : 0.2);
+
+      // right: rotate the canvas, hand it to the world model
+      const rx = W * 0.86;
+      const on = step === 2 ? clamp(p * 3, 0, 1) : 0;
+      ctx.globalAlpha = 0.25 + 0.75 * on;
+      pkChip(ctx, "x ↦ sRx", rx, H * 0.34, k, pkCol.sign(), "#111317");
+      pkChip(ctx, "DINO-WM", rx, H * 0.5, k, pkCol.sky());
+      pkChip(ctx, "plan", rx, H * 0.66, k, pkCol.block());
+      ctx.globalAlpha = 1;
+      pkArrow(ctx, gx + gs + 8 * k, gy + gs / 2, rx - 42 * k, H * 0.34, k, 0.2 + 0.6 * on);
+      pkArrow(ctx, rx, H * 0.34 + 12 * k, rx, H * 0.5 - 12 * k, k, 0.2 + 0.6 * on);
+      pkArrow(ctx, rx, H * 0.5 + 12 * k, rx, H * 0.66 - 12 * k, k, 0.2 + 0.6 * on);
+    });
+  }
+
+  /* ——— Figure: fitted rotation vs the floors ——— */
+  function pkFloorsFigure(fig) {
+    const cloud = makeCloud(30, 21);
+    const r = rng(5);
+    const jit = cloud.map(() => [(r() - 0.5) * 0.08, (r() - 0.5) * 0.08]);
+    // where the mapped donor features land under each map
+    const STATES = [
+      { ang: 0, sc: 1, j: 1 },          // fitted rotation: on top of the recipient, small residual
+      { ang: 2.4, sc: 1, j: 1 },        // random rotation: right shape, wrong place
+      { ang: -1.2, sc: 0.28, j: 1 },    // shuffled pairs: no shared structure, shrinks to the middle
+    ];
+    let prev = STATES[0], from = STATES[0], lastStep = 0;
+    pkStepper(fig, (ctx, S) => {
+      const { W, H, step, p } = S, k = S.u * 1.15;
+      if (step !== lastStep) { from = prev; lastStep = step; }
+      const e = easeInOut(clamp(p / 0.45, 0, 1)), to = STATES[step];
+      const cur = { ang: lerp(from.ang, to.ang, e), sc: lerp(from.sc, to.sc, e), j: 1 };
+      prev = cur;
+      const cx = W * 0.5, cy = H * 0.5, R = H * 0.36;
+      const mapped = cloud.map((pt, i) => { const b = xf(pt, cur.ang, cur.sc, 0, 0); return { u: pt.u, x: b.x + jit[i][0], y: b.y + jit[i][1] }; });
+      // pair lines: each mapped donor feature to its own frame's DINOv2 feature
+      ctx.lineWidth = 1 * k;
+      mapped.forEach((m, i) => {
+        ctx.strokeStyle = palAt(m.u, 0.45);
+        ctx.beginPath(); ctx.moveTo(cx + m.x * R, cy + m.y * R); ctx.lineTo(cx + cloud[i].x * R, cy + cloud[i].y * R); ctx.stroke();
+      });
+      drawRings(ctx, cloud, cx, cy, R, k, 0.9);
+      drawDots(ctx, mapped, cx, cy, R, k, 1);
+      // legend
+      const lx = W * 0.04, ly = H * 0.1;
+      ctx.strokeStyle = palAt(0.3, 1); ctx.lineWidth = 1.5 * k; ctx.beginPath(); ctx.arc(lx + 5 * k, ly, 5 * k, 0, TAU); ctx.stroke();
+      pkText(ctx, "DINOv2 feature of a frame", lx + 16 * k, ly, k);
+      ctx.fillStyle = palAt(0.3, 1); ctx.beginPath(); ctx.arc(lx + 5 * k, ly + 20 * k, 3.2 * k, 0, TAU); ctx.fill();
+      pkText(ctx, "donor feature of the same frame, mapped", lx + 16 * k, ly + 20 * k, k);
+      const tags = ["fitted on matching frames", "a random rotation", "fitted on shuffled frame pairs"];
+      pkChip(ctx, tags[step], W * 0.5, H * 0.93, k, step === 0 ? pkCol.sky() : theme.ink, step === 0 ? "#fff" : theme.bg);
+    });
+  }
+
+  /* ===================================================
      Runner: sizing, visibility, reduced motion, theme
      =================================================== */
   const runners = [];
@@ -944,7 +1335,8 @@
   new MutationObserver(() => { readTheme(); runners.forEach((r) => r.request()); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-  const KINDS = { labelmap: labelmapFigure, glimpse: glimpseFigure, heston: hestonFigure, gesture: gestureFigure };
+  const KINDS = { labelmap: labelmapFigure, glimpse: glimpseFigure, heston: hestonFigure, gesture: gestureFigure,
+    pkswap: pkSwapFigure, pkglimpse: pkGlimpseFigure, pkfloors: pkFloorsFigure };
   document.querySelectorAll("[data-figure]").forEach((fig) => {
     const k = KINDS[fig.dataset.figure];
     if (k) k(fig);
