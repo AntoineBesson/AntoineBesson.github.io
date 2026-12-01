@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Plato's Key for World Models: can a closed-form rotation move one vision model's features into another model's world model, and can a few active-vision glimpses stand in for the full view? Research in progress by Antoine Besson." />
+  <title>Plato's Key for World Models | Antoine Besson</title>
+  <link rel="stylesheet" href="../style.css?v=labelmap-3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Hanken+Grotesk:ital,wght@0,400;0,600;1,400&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <header class="navbar" id="navbar">
+    <div class="navbar__container">
+      <a href="../index.html" class="navbar__logo">Antoine Besson</a>
+      <div class="navbar__actions">
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+          <svg class="icon icon--sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg class="icon icon--moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="proj-header proj-header--sky">
+    <div class="proj-header__container">
+      <nav class="proj-header__breadcrumb">
+        <a href="../index.html">Antoine Besson</a>
+        <span class="proj-header__breadcrumb-sep" aria-hidden="true">/</span>
+        <a href="index.html">Projects</a>
+        <span class="proj-header__breadcrumb-sep" aria-hidden="true">/</span>
+        <span>Plato&rsquo;s Key</span>
+      </nav>
+      <div class="proj-header__meta">
+        <span class="proj-header__tags">PyTorch &middot; World models &middot; DINO-WM &middot; CanViT</span>
+        <span class="proj-header__date">In progress &middot; 2026</span>
+      </div>
+      <h1 class="proj-header__title">Plato&rsquo;s Key<br>for World Models</h1>
+    </div>
+  </main>
+
+  <div class="proj-content">
+
+    <h2>Question</h2>
+    <p>
+      A world model that plans in a vision encoder&rsquo;s feature space only works with that encoder. Hazy Research&rsquo;s
+      <a class="inline-link" href="https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key" target="_blank" rel="noopener noreferrer">Plato&rsquo;s Key</a>
+      showed that a single closed-form rotation plus scale can move a representation from one language model into another
+      and keep it usable. This project asks the same of vision: can such a map carry another model&rsquo;s view of a scene
+      into a world model, so that the world model still predicts and plans correctly?
+    </p>
+    <p>
+      The recipient is <a class="inline-link" href="https://github.com/gaoyuezhou/dino_wm" target="_blank" rel="noopener noreferrer">DINO-WM</a>,
+      frozen, trained on DINOv2 features, on three tasks: PushT, Wall and PointMaze. The donors are DINOv3, SigLIP&nbsp;2,
+      V-JEPA&nbsp;2 and CanViT. The second half moves to active vision: if CanViT only takes a few glimpses of the scene,
+      can its rotated canvas stand in for a full view, and how many glimpses does that take?
+    </p>
+    <p>
+      The geometric version of this question (do two models retrieve the same image?) is already being asked. The test
+      here is functional: does the world model still plan.
+    </p>
+
+    <figure class="pk-fig">
+      <svg viewBox="0 0 640 230" role="img" aria-labelledby="pkFigTitle">
+        <defs><marker id="pkArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="pk-fig__arrow" d="M0 0 L8 4 L0 8 z"/></marker></defs>
+        <title id="pkFigTitle">Pipeline: a donor encoder, or a CanViT canvas built from glimpses, is mapped by a rotation plus scale into DINO-WM's feature space, where the frozen predictor and planner run unchanged.</title>
+        <g class="pk-fig__box pk-fig__box--donor"><rect x="8" y="24" width="176" height="54"/><text x="96" y="47">Donor encoder</text><text x="96" y="64" class="pk-fig__sub">DINOv3, SigLIP 2, V-JEPA 2</text></g>
+        <g class="pk-fig__box pk-fig__box--glimpse"><rect x="8" y="140" width="176" height="54"/><text x="96" y="163">CanViT canvas</text><text x="96" y="180" class="pk-fig__sub">after t glimpses</text></g>
+        <g class="pk-fig__box pk-fig__box--map"><rect x="236" y="82" width="110" height="54"/><text x="291" y="105">x &#8614; sRx</text><text x="291" y="122" class="pk-fig__sub">closed form</text></g>
+        <g class="pk-fig__box pk-fig__box--wm"><rect x="398" y="82" width="110" height="54"/><text x="453" y="105">DINO-WM</text><text x="453" y="122" class="pk-fig__sub">frozen predictor</text></g>
+        <g class="pk-fig__box pk-fig__box--plan"><rect x="548" y="82" width="84" height="54"/><text x="590" y="105">Plan</text><text x="590" y="122" class="pk-fig__sub">CEM / MPC</text></g>
+        <g class="pk-fig__wire">
+          <path d="M184 51 H208 V100 H230"/>
+          <path d="M184 167 H208 V118 H230"/>
+          <path d="M346 109 H392"/>
+          <path d="M508 109 H542"/>
+        </g>
+        <text x="320" y="214" class="pk-fig__note">The world model is never retrained. Only the map is fitted.</text>
+      </svg>
+      <figcaption><span class="fig-num">Figure 1.</span> The swap. A rotation <em>R</em> and scale <em>s</em> are fitted in closed form on frames from the world model&rsquo;s own training trajectories, then every frame the planner sees goes through the donor instead of DINOv2.</figcaption>
+    </figure>
+
+    <h2>What is being built</h2>
+    <p>The repository&rsquo;s first stage (encoders, alignment maps and the DINO-WM adapter) is in place. The work below is on open branches and has not been read on real runs yet.</p>
+    <dl class="findings">
+      <div>
+        <dt><strong>Active vision</strong>Glimpse canvas</dt>
+        <dd><span class="verdict">Built, CPU tests pass.</span>Builds CanViT-B&rsquo;s scene canvas from <em>t</em> glimpses directly on DINO-WM&rsquo;s 14&nbsp;&times;&nbsp;14 token grid, and reads it after every glimpse in one pass, so canvases at 1, 2, 4, 8 and 16 glimpses come from a single rollout. Three glimpse orders: coarse-to-fine, entropy-guided coarse-to-fine (steered by CanViT&rsquo;s released segmentation probe) and random, all seeded. A <em>pixels seen</em> measure counts a pixel fully only once it has been seen at native resolution, so &ldquo;a fraction of the pixels&rdquo; means what it says.</dd>
+      </div>
+      <div>
+        <dt><strong>Maps</strong>Fitting and controls</dt>
+        <dd><span class="verdict">Built.</span>Rotation (Procrustes), PCA-then-rotation, ridge, a learned linear map and a small MLP, each fitted on one split and tuned on another. Two floors that should fail: a random rotation, and a rotation fitted on shuffled frame pairs. Each map also stores its geometric scores (retrieval, mutual nearest neighbours, CKA) to ask whether geometry predicts whether planning survives.</dd>
+      </div>
+      <div>
+        <dt><strong>Experiment 1a</strong>Rollouts</dt>
+        <dd><span class="verdict">Built.</span>Open-loop rollouts on DINO-WM&rsquo;s held-out trajectories from a native and a swapped start, with the error per step up to 10 steps ahead, and an action-ranking test: among 16 candidate action sequences, does the swapped world model still prefer the ones the native one prefers?</dd>
+      </div>
+      <div>
+        <dt><strong>Experiment 1b</strong>Planning with a swapped encoder</dt>
+        <dd><span class="verdict">Built.</span>DINO-WM plans with the donor encoder on all three tasks, on the same seeds as the native runs, so start and goal states match and success is compared pair by pair. Open-loop CEM by default; replanning (MPC) only for the best donor and map, because replanning can hide a latent that ranks actions badly.</dd>
+      </div>
+      <div>
+        <dt><strong>Experiment 2</strong>Planning from glimpses</dt>
+        <dd><span class="verdict">Built.</span>The planner sees CanViT&rsquo;s canvas after 1 to 16 glimpses, rotated with the CanViT map, for each glimpse order, and logs how many pixels were seen. The curve to read is planning success against pixels seen.</dd>
+      </div>
+    </dl>
+
+    <h2>Protocol</h2>
+    <ul>
+      <li><strong>No leakage:</strong> maps are fitted only on frames from the world model&rsquo;s training trajectories. Its held-out trajectories are kept for testing.</li>
+      <li><strong>Paired comparisons:</strong> swapped and native runs share seeds, and intervals are bootstrapped over the same episodes.</li>
+      <li><strong>Controls:</strong> every result sits next to the random-rotation and shuffled-pair floors.</li>
+      <li><strong>Runs:</strong> each configuration is run once on test; the runner refuses to rerun one that already has results.</li>
+    </ul>
+
+    <h2>Next</h2>
+    <ul>
+      <li>First cluster block: rollouts and planning for DINOv3 and SigLIP&nbsp;2, rotation against ridge and the two floors.</li>
+      <li>Then V-JEPA&nbsp;2 and CanViT as donors, and the remaining map types.</li>
+      <li>A glimpse pilot on PushT: where does planning from a canvas stop improving?</li>
+    </ul>
+    <p>Results will appear here once they have been read.</p>
+
+    <p class="proj-note">
+      My earlier active vision project, <a class="inline-link" href="active-vision.html">foveated segmentation on reduced hardware</a>,
+      is paused while this one runs.
+    </p>
+
+    <div class="proj-cta">
+      <a href="https://github.com/AntoineBesson/Platos_Key" class="btn btn--primary" target="_blank" rel="noopener noreferrer">
+        Code
+      </a>
+    </div>
+
+  </div>
+
+  <footer class="footer">
+    <div class="footer__container">
+      <p class="footer__cta"><a href="mailto:antoine.besson@telecom-paris.fr">Email me</a></p>
+      <p class="footer__copy">&copy; 2026 Antoine Besson</p>
+      <p class="footer__tech">HTML / CSS / JS</p>
+    </div>
+  </footer>
+
+  <script src="../script.js?v=labelmap-2"></script>
+</body>
+</html>

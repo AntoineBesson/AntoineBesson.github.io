@@ -1342,6 +1342,97 @@ img {
 }
 
 /* ===================================================
+   Plato's Key page
+   =================================================== */
+.proj-header--sky { --field: color-mix(in srgb, var(--c-sky) 80%, #000); }
+.row--sky { --row: var(--c-sky); }
+
+.proj-content .inline-link {
+  border-bottom: 1.5px solid var(--accent);
+}
+
+.proj-content .inline-link:hover {
+  color: var(--accent);
+}
+
+.proj-note {
+  margin-top: var(--sp-6);
+  padding: 0.75rem var(--sp-2);
+  border-left: 4px solid var(--c-sign);
+  background: var(--ground-alt);
+  font-size: var(--fs-small);
+  color: var(--ink-muted);
+}
+
+.pk-fig {
+  margin: var(--sp-6) 0;
+  background: var(--chip);
+  border: 1px solid var(--rule-light);
+}
+
+.pk-fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: var(--sp-2);
+}
+
+.pk-fig figcaption {
+  border-top: 1px solid var(--rule-light);
+  padding: 0.75rem var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+.pk-fig text {
+  font-family: var(--ff-body);
+  font-size: 14px;
+  font-weight: 600;
+  text-anchor: middle;
+  fill: #fff;
+}
+
+.pk-fig .pk-fig__sub {
+  font-family: var(--ff-data);
+  font-size: 9.5px;
+  font-weight: 400;
+  fill: rgba(255, 255, 255, 0.85);
+}
+
+.pk-fig .pk-fig__note {
+  font-family: var(--ff-data);
+  font-size: 10px;
+  font-weight: 400;
+  fill: var(--ink-muted);
+}
+
+.pk-fig__box rect { fill: var(--box); }
+.pk-fig__box--donor { --box: var(--c-car); }
+.pk-fig__box--glimpse { --box: var(--c-road); }
+.pk-fig__box--map { --box: var(--c-sign); }
+.pk-fig__box--map text { fill: #111317; }
+.pk-fig__box--map .pk-fig__sub { fill: rgba(17, 19, 23, 0.8); }
+.pk-fig__box--wm { --box: color-mix(in srgb, var(--c-sky) 80%, #000); }
+.pk-fig__box--plan { --box: var(--c-building); }
+[data-theme="dark"] .pk-fig__box--donor { --box: #3a3aff; }
+[data-theme="dark"] .pk-fig__box--plan { --box: #5c636d; }
+
+.pk-fig__wire path {
+  marker-end: url(#pkArrow);
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.pk-fig__arrow { fill: var(--ink); }
+
+.research__status--paused::before {
+  background: var(--on-field-muted);
+  animation: none;
+}
+
+/* ===================================================
    Responsive
    =================================================== */
 @media (max-width: 900px) {
