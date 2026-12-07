@@ -88,7 +88,7 @@
     </ul>
 
     <h2>What is being built</h2>
-    <p>The repository&rsquo;s first stage (encoders, alignment maps and the DINO-WM adapter) is in place. The work below is on open branches and has not been read on real runs yet.</p>
+    <p>Everything below is now in the repository&rsquo;s main branch and runs on a Slurm cluster. DINO-WM&rsquo;s own planning was rerun first on all three tasks as the native baseline, and the first cluster block of Experiment&nbsp;1 has run. Its results are being read and written up, so they are not shown here yet.</p>
     <dl class="findings">
       <div>
         <dt><strong>Active vision</strong>Glimpse canvas</dt>
@@ -100,15 +100,15 @@
       </div>
       <div>
         <dt><strong>Experiment 1a</strong>Rollouts</dt>
-        <dd><span class="verdict">Built.</span>Open-loop rollouts on DINO-WM&rsquo;s held-out trajectories from a native and a swapped start, with the error per step up to 10 steps ahead, and an action-ranking test: among 16 candidate action sequences, does the swapped world model still prefer the ones the native one prefers?</dd>
+        <dd><span class="verdict">First block run.</span>Open-loop rollouts on DINO-WM&rsquo;s held-out trajectories from a native and a swapped start, with the error per step up to 10 steps ahead, and an action-ranking test: among 16 candidate action sequences, does the swapped world model still prefer the ones the native one prefers? Two readout tests sit next to it: a linear probe of the PushT object&rsquo;s pose from native and mapped tokens, and a segmentation test on ADE20K, to separate what a map keeps for planning from what it keeps for recognition.</dd>
       </div>
       <div>
         <dt><strong>Experiment 1b</strong>Planning with a swapped encoder</dt>
-        <dd><span class="verdict">Built.</span>DINO-WM plans with the donor encoder on all three tasks, on the same seeds as the native runs, so start and goal states match and success is compared pair by pair. Open-loop CEM by default; replanning (MPC) only for the best donor and map, because replanning can hide a latent that ranks actions badly.</dd>
+        <dd><span class="verdict">First block run.</span>DINO-WM plans with the donor encoder on all three tasks, on the same seeds as the native runs, so start and goal states match and success is compared pair by pair. Open-loop CEM by default; replanning (MPC) only for the best donor and map, because replanning can hide a latent that ranks actions badly.</dd>
       </div>
       <div>
         <dt><strong>Experiment 2</strong>Planning from glimpses</dt>
-        <dd><span class="verdict">Built.</span>The planner sees CanViT&rsquo;s canvas after 1 to 16 glimpses, rotated with the CanViT map, for each glimpse order, and logs how many pixels were seen. The curve to read is planning success against pixels seen.</dd>
+        <dd><span class="verdict">Built, pilot next.</span>The planner sees CanViT&rsquo;s canvas after 1 to 8 glimpses, mapped with a ridge map fitted for each glimpse order and count (a canvas after many glimpses drifts from the one-glimpse canvas a single map is fitted on), and logs how many pixels were seen. The curve to read is planning success against pixels seen.</dd>
       </div>
     </dl>
 
@@ -144,9 +144,10 @@
 
     <h2>Next</h2>
     <ul>
-      <li>First cluster block: rollouts and planning for DINOv3 and SigLIP&nbsp;2, rotation against ridge and the two floors.</li>
-      <li>Then V-JEPA&nbsp;2 and CanViT as donors, and the remaining map types.</li>
+      <li>Done: the first cluster block, rollouts and planning for DINOv3 and SigLIP&nbsp;2, rotation against ridge and the two floors.</li>
       <li>A glimpse pilot on PushT: where does planning from a canvas stop improving?</li>
+      <li>A short arXiv note: introduction, method, protocol and a dated record of every design choice are drafted; results go in once they have been read.</li>
+      <li>Then V-JEPA&nbsp;2 and CanViT as donors, the remaining map types, and a closed-loop glimpse variant that keeps the canvas across replanning rounds.</li>
     </ul>
     <p>Results will appear here once they have been read.</p>
 
