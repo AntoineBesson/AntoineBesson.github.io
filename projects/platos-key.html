@@ -6,7 +6,7 @@
   <meta name="description" content="Plato's Key for World Models: can a closed-form rotation move one vision model's features into another model's world model, and can a few active-vision glimpses stand in for the full view? Draft results: a rotation does not carry planning, a small nonlinear map does. Research by Antoine Besson." />
   <title>Plato's Key for World Models | Antoine Besson</title>
   <link rel="stylesheet" href="../style.css?v=labelmap-5" />
-  <link rel="stylesheet" href="platos-key.css?v=1" />
+  <link rel="stylesheet" href="platos-key.css?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Hanken+Grotesk:ital,wght@0,400;0,600;1,400&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -69,10 +69,7 @@
       can its mapped canvas stand in for a full view, and how many glimpses does that take?
     </p>
 
-    <aside class="pk-answer">
-      <p class="pk-answer__label">Short answer, so far</p>
-      <p>Not with a rotation. A rotation plus scale keeps at most 4 of 50 PushT plans, for every donor. A small nonlinear map, fitted on the task&rsquo;s own frames, gets DINOv3 to 40 of 50, against 43 for the native encoder. The information is there; a rotation just does not put it where the world model looks.</p>
-    </aside>
+    <p class="pk-lead">Not with a rotation. A rotation plus scale keeps at most 4 of 50 PushT plans, for every donor. A small nonlinear map, fitted on the task&rsquo;s own frames, gets DINOv3 to 40 of 50, against 43 for the native encoder. The information is there; a rotation just does not put it where the world model looks.</p>
 
     <figure class="research-fig research-fig--pk" data-figure="pkswap">
       <canvas role="img" aria-label="Animated three-step illustration: a scene is encoded by DINOv2 and by a donor model, the donor features are rotated and scaled onto DINOv2 features, and the frozen DINO-WM plans a push of the T block to its goal."></canvas>
