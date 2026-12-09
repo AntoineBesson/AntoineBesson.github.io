@@ -908,7 +908,7 @@
      Plato's Key figures: 3-step steppers
      - pkswap    : encode, map (x -> sRx), plan
      - pkglimpse : glimpse, canvas, plan
-     - pkfloors  : fitted rotation vs the two floors
+     - pkfloors  : random rotation vs fitted rotation vs small MLP
      One looping timeline per figure, split in 3 steps. A
      step button plays that step and holds; the play button
      pauses and resumes. Reduced motion shows end states.
@@ -1325,7 +1325,7 @@
       const rx = W * 0.87, on = step === 2 ? fadeIn(p, 0, 0.2) : 0;
       const y1 = H * 0.32, y2 = H * 0.5, y3 = H * 0.68;
       pkFlow(ctx, gx + gs + 10 * k, gy + gs / 2, rx - 40 * k, y1, k, clock, { alpha: 0.3 + 0.7 * on, active: step === 2 });
-      pkPill(ctx, "x ↦ sRx", rx, y1, k, pkCol.sign(), { solid: !!on, dark: true, alpha: 0.35 + 0.65 * on });
+      pkPill(ctx, "map", rx, y1, k, pkCol.sign(), { solid: !!on, dark: true, alpha: 0.35 + 0.65 * on });
       pkPill(ctx, "DINO-WM", rx, y2, k, pkCol.sky(), { solid: !!on, alpha: 0.35 + 0.65 * on });
       pkPill(ctx, "plan", rx, y3, k, pkCol.road(), { solid: !!on, alpha: 0.35 + 0.65 * on });
       ctx.save(); ctx.globalAlpha = 0.3 + 0.7 * on; ctx.strokeStyle = theme.muted; ctx.lineWidth = 1.5 * k; ctx.lineCap = "round";
@@ -1334,35 +1334,45 @@
     });
   }
 
-  /* ——— Figure: fitted rotation vs the floors ——— */
+  /* ——— Figure: why a rotation is not enough (floor, rotation, MLP) ——— */
   function pkFloorsFigure(fig) {
     const cloud = makeCloud(30, 21);
     const r = rng(5);
-    const jit = cloud.map(() => [(r() - 0.5) * 0.08, (r() - 0.5) * 0.08]);
-    const STATES = [{ ang: 0, sc: 1 }, { ang: 2.4, sc: 1 }, { ang: -1.2, sc: 0.28 }];
-    const TAGS = ["fitted on matching frames", "a random rotation", "fitted on shuffled frame pairs"];
+    // per-point local scramble: a fitted rotation keeps the cloud but swaps nearby states
+    const loc = cloud.map(() => [(r() - 0.5), (r() - 0.5)]);
+    const STATES = [
+      { ang: 2.4, sc: 1, noise: 0.04 },   // random rotation (floor)
+      { ang: 0, sc: 1, noise: 0.2 },      // fitted rotation: aligned overall, nearby states trade places
+      { ang: 0, sc: 1, noise: 0.03 },     // small MLP: each state next to its own counterpart
+    ];
+    const TAGS = ["a random rotation (floor)", "rotation + scale, fitted", "small MLP, fitted on the task"];
     let prev = STATES[0], from = STATES[0], lastStep = 0;
     pkStepper(fig, (ctx, S) => {
-      const { W, H, step, p } = S, k = S.u * 1.15;
+      const { W, H, step, p, narrow } = S, k = S.u * 1.15;
       if (step !== lastStep) { from = prev; lastStep = step; }
       const e = easeInOut(seg(p, 0, 0.45)), to = STATES[step];
-      const cur = { ang: lerp(from.ang, to.ang, e), sc: lerp(from.sc, to.sc, e) };
+      const cur = { ang: lerp(from.ang, to.ang, e), sc: lerp(from.sc, to.sc, e), noise: lerp(from.noise, to.noise, e) };
       prev = cur;
-      const cx = W * 0.5, cy = H * 0.5, R = Math.min(H * 0.36, W * 0.3);
-      const mapped = cloud.map((pt, i) => { const b = xf(pt, cur.ang, cur.sc); return { u: pt.u, x: b.x + jit[i][0], y: b.y + jit[i][1] }; });
-      ctx.lineWidth = 1 * k;
+      const cx = W * 0.5, cy = H * 0.52, R = Math.min(H * 0.36, W * 0.3);
+      const mapped = cloud.map((pt, i) => {
+        const b = xf(pt, cur.ang, cur.sc);
+        return { u: pt.u, x: b.x + loc[i][0] * cur.noise * 2, y: b.y + loc[i][1] * cur.noise };
+      });
+      ctx.lineWidth = 1.2 * k; ctx.lineCap = "round";
       mapped.forEach((m, i) => {
-        ctx.strokeStyle = palAt(m.u, 0.4);
+        ctx.strokeStyle = palAt(m.u, 0.45);
         ctx.beginPath(); ctx.moveTo(cx + m.x * R, cy + m.y * R); ctx.lineTo(cx + cloud[i].x * R, cy + cloud[i].y * R); ctx.stroke();
       });
       drawRings(ctx, cloud, cx, cy, R, k, 0.9);
       drawDots(ctx, mapped, cx, cy, R, k, 1);
-      const lx = W * 0.04, ly = H * 0.1;
+      const lx = W * 0.04, ly = H * 0.09;
       ctx.strokeStyle = palAt(0.3, 1); ctx.lineWidth = 1.5 * k; ctx.beginPath(); ctx.arc(lx + 5 * k, ly, 5.5 * k, 0, TAU); ctx.stroke();
-      pkText(ctx, "DINOv2 feature of a frame", lx + 17 * k, ly, k);
+      pkText(ctx, narrow ? "DINOv2 feature" : "DINOv2 feature of a frame", lx + 17 * k, ly, k);
       ctx.fillStyle = palAt(0.3, 1); ctx.beginPath(); ctx.arc(lx + 5 * k, ly + 20 * k, 3.4 * k, 0, TAU); ctx.fill();
-      pkText(ctx, "donor feature of the same frame, mapped", lx + 17 * k, ly + 20 * k, k);
-      pkPill(ctx, TAGS[step], W * 0.5, H * 0.92, k, step === 0 ? pkCol.sky() : pkCol.block(), { solid: step === 0 });
+      pkText(ctx, narrow ? "donor feature, mapped" : "donor feature of the same frame, mapped", lx + 17 * k, ly + 20 * k, k);
+      const plans = ["0 / 20 plans", "2 / 50 plans", "40 / 50 plans"];
+      pkText(ctx, plans[step], W * 0.96, ly, k, { align: "right", color: theme.ink, weight: 600, alpha: fadeIn(p, 0.35, 0.55) });
+      pkPill(ctx, TAGS[step], W * 0.5, H * 0.92, k, step === 2 ? pkCol.sky() : pkCol.block(), { solid: step === 2 });
     });
   }
 

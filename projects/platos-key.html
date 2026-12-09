@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Plato's Key for World Models: can a closed-form rotation move one vision model's features into another model's world model, and can a few active-vision glimpses stand in for the full view? Research in progress by Antoine Besson." />
+  <meta name="description" content="Plato's Key for World Models: can a closed-form rotation move one vision model's features into another model's world model, and can a few active-vision glimpses stand in for the full view? Draft results: a rotation does not carry planning, a small nonlinear map does. Research by Antoine Besson." />
   <title>Plato's Key for World Models | Antoine Besson</title>
   <link rel="stylesheet" href="../style.css?v=labelmap-5" />
+  <link rel="stylesheet" href="platos-key.css?v=1" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Hanken+Grotesk:ital,wght@0,400;0,600;1,400&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet" />
 </head>
-<body>
+<body class="pk-page">
 
   <header class="navbar" id="navbar">
     <div class="navbar__container">
@@ -45,7 +46,7 @@
       </nav>
       <div class="proj-header__meta">
         <span class="proj-header__tags">PyTorch &middot; World models &middot; DINO-WM &middot; CanViT</span>
-        <span class="proj-header__date">In progress &middot; 2026</span>
+        <span class="proj-header__date">Draft results &middot; Dec 2026</span>
       </div>
       <h1 class="proj-header__title">Plato&rsquo;s Key<br>for World Models</h1>
     </div>
@@ -65,14 +66,19 @@
       The recipient is <a class="inline-link" href="https://github.com/gaoyuezhou/dino_wm" target="_blank" rel="noopener noreferrer">DINO-WM</a>,
       frozen, trained on DINOv2 features, on three tasks: PushT, Wall and PointMaze. The donors are DINOv3, SigLIP&nbsp;2,
       V-JEPA&nbsp;2 and CanViT. The second half moves to active vision: if CanViT only takes a few glimpses of the scene,
-      can its rotated canvas stand in for a full view, and how many glimpses does that take?
+      can its mapped canvas stand in for a full view, and how many glimpses does that take?
     </p>
+
+    <aside class="pk-answer">
+      <p class="pk-answer__label">Short answer, so far</p>
+      <p>Not with a rotation. A rotation plus scale keeps at most 4 of 50 PushT plans, for every donor. A small nonlinear map, fitted on the task&rsquo;s own frames, gets DINOv3 to 40 of 50, against 43 for the native encoder. The information is there; a rotation just does not put it where the world model looks.</p>
+    </aside>
 
     <figure class="research-fig research-fig--pk" data-figure="pkswap">
       <canvas role="img" aria-label="Animated three-step illustration: a scene is encoded by DINOv2 and by a donor model, the donor features are rotated and scaled onto DINOv2 features, and the frozen DINO-WM plans a push of the T block to its goal."></canvas>
       <div class="research-fig__controls" role="group" aria-label="Steps">
         <button type="button" data-step="0" data-text="Encode. DINO-WM was trained on DINOv2 features (rings). A donor model sees the same frames, but its features (dots) live in a space of their own: same colour, same frame." aria-pressed="true"><span class="pk-step-n">1</span>Encode</button>
-        <button type="button" data-step="1" data-text="Map. A rotation R and a scale s, fitted in closed form on frames from the world model&rsquo;s own training trajectories, carry the donor&rsquo;s features onto DINOv2&rsquo;s." aria-pressed="false"><span class="pk-step-n">2</span>Map</button>
+        <button type="button" data-step="1" data-text="Map. A rotation R and a scale s, fitted in closed form on frames from the world model&rsquo;s own training trajectories, carry the donor&rsquo;s features onto DINOv2&rsquo;s. That is Plato&rsquo;s Key; ridge, a learned linear map and a small MLP are fitted the same way, for comparison." aria-pressed="false"><span class="pk-step-n">2</span>Map</button>
         <button type="button" data-step="2" data-text="Plan. The frozen world model predicts and plans from the mapped donor features: it samples action sequences, rolls each one out in feature space and keeps the one that ends closest to the goal." aria-pressed="false"><span class="pk-step-n">3</span>Plan</button>
         <button type="button" class="pk-play" data-play aria-pressed="false" aria-label="Pause animation"><span class="pk-play__icon" aria-hidden="true"></span></button>
       </div>
@@ -80,75 +86,121 @@
     </figure>
 
     <h2>Why it matters</h2>
-    <p>If a single rotation is enough, three things follow. Each is a hypothesis this project tests, not a result.</p>
     <ul>
-      <li><strong>Swap the eyes, keep the brain.</strong> A world model is costly to train: DINO-WM learns a predictor for each environment on top of one frozen encoder. A closed-form map, fitted in seconds on a few thousand frames, would let the same predictor run on a newer encoder, or on a smaller and faster one for a robot, without retraining it.</li>
-      <li><strong>Look less, plan the same.</strong> On limited hardware, most of the cost of a decision is looking. If a canvas built from a few glimpses plans as well as the full view, a robot can process a fraction of the pixels per step. The second half of the project measures how many glimpses planning actually needs.</li>
-      <li><strong>Test the Platonic representation hypothesis where it counts.</strong> The hypothesis says large vision models converge on a shared representation of the world. The evidence so far is mostly geometric: two models agree on which images look alike. Planning is a harder test, because a world model has to predict how objects move and what an action does. If a world model trained on one model&rsquo;s features still predicts and plans with another&rsquo;s after a rotation, the shared part includes the physics. If geometry aligns but planning fails, that gap is a finding too.</li>
+      <li><strong>Swap the eyes, keep the brain.</strong> A world model is costly to train: DINO-WM learns a predictor for each environment on top of one frozen encoder. A map fitted on a few thousand frames would let the same predictor run on a newer encoder, or on a smaller and faster one for a robot, without retraining it.</li>
+      <li><strong>Look less, plan the same.</strong> On limited hardware, most of the cost of a decision is looking. If a canvas built from a few glimpses plans as well as the full view, a robot can process a fraction of the pixels per step.</li>
+      <li><strong>Test the Platonic representation hypothesis where it counts.</strong> The evidence that vision models converge on one representation is mostly geometric: they agree on which images look alike. Planning is a harder test, because the world model has to predict how objects move and what an action does.</li>
     </ul>
 
-    <h2>What is being built</h2>
-    <p>The repository&rsquo;s first stage (encoders, alignment maps and the DINO-WM adapter) is in place. The work below is on open branches and has not been read on real runs yet.</p>
+    <h2>Findings so far</h2>
+    <p class="pk-lede">About 190 GPU hours on a P100 cluster, 50 episodes per configuration on the same seeds as the native runs. These are draft numbers from the write-up in progress, with 95% intervals in the paper.</p>
+
+    <figure class="pk-chart" aria-labelledby="pkBarsCap">
+      <p class="pk-chart__title">PushT planning with DINOv3 as the donor</p>
+      <ul class="pk-bars">
+        <li style="--v:0.04"><span class="pk-bars__name">Rotation + scale</span><span class="pk-bars__track"><span class="pk-bars__fill"></span></span><span class="pk-bars__val">2/50</span></li>
+        <li style="--v:0.04"><span class="pk-bars__name">PCA, then rotation</span><span class="pk-bars__track"><span class="pk-bars__fill"></span></span><span class="pk-bars__val">2/50</span></li>
+        <li style="--v:0.38"><span class="pk-bars__name">Ridge</span><span class="pk-bars__track"><span class="pk-bars__fill"></span></span><span class="pk-bars__val">19/50</span></li>
+        <li style="--v:0.40"><span class="pk-bars__name">Learned linear</span><span class="pk-bars__track"><span class="pk-bars__fill"></span></span><span class="pk-bars__val">20/50</span></li>
+        <li class="is-best" style="--v:0.80"><span class="pk-bars__name">Small MLP</span><span class="pk-bars__track"><span class="pk-bars__fill"></span></span><span class="pk-bars__val">40/50</span></li>
+        <li class="is-floor" style="--v:0"><span class="pk-bars__name">Floors</span><span class="pk-bars__track"><span class="pk-bars__fill"></span></span><span class="pk-bars__val">0/20</span></li>
+        <li class="is-native" style="--v:0.86"><span class="pk-bars__name">Native DINOv2</span><span class="pk-bars__track"><span class="pk-bars__fill"></span></span><span class="pk-bars__val">43/50</span></li>
+      </ul>
+      <figcaption id="pkBarsCap">Successful plans out of 50 episodes, open-loop CEM. Floors are a random rotation and a rotation fitted on shuffled frame pairs (20 episodes each).</figcaption>
+    </figure>
+
     <dl class="findings">
       <div>
-        <dt><strong>Active vision</strong>Glimpse canvas</dt>
-        <dd><span class="verdict">Built, CPU tests pass.</span>Builds CanViT-B&rsquo;s scene canvas from <em>t</em> glimpses directly on DINO-WM&rsquo;s 14&nbsp;&times;&nbsp;14 token grid, and reads it after every glimpse in one pass, so canvases at 1, 2, 4, 8 and 16 glimpses come from a single rollout. Three glimpse orders: coarse-to-fine, entropy-guided coarse-to-fine (steered by CanViT&rsquo;s released segmentation probe) and random, all seeded. A <em>pixels seen</em> measure counts a pixel fully only once it has been seen at native resolution, so &ldquo;a fraction of the pixels&rdquo; means what it says.</dd>
+        <dt><strong>Rotation</strong>Does not carry planning</dt>
+        <dd><span class="verdict verdict--neg">Negative.</span>Rotation plus scale keeps at most 4 of 50 PushT plans for any of the four donors. On Wall it keeps part of it (20 of 50 with DINOv3, native 30): reaching a door needs a coarse position, pushing a T into place needs a precise one.</dd>
       </div>
       <div>
-        <dt><strong>Maps</strong>Fitting and controls</dt>
-        <dd><span class="verdict">Built.</span>Rotation (Procrustes), PCA-then-rotation, ridge, a learned linear map and a small MLP, each fitted on one split and tuned on another. Two floors that should fail: a random rotation, and a rotation fitted on shuffled frame pairs. Each map also stores its geometric scores (retrieval, mutual nearest neighbours, CKA) to ask whether geometry predicts whether planning survives.</dd>
+        <dt><strong>Maps</strong>Nonlinear works</dt>
+        <dd><span class="verdict">Positive.</span>Linear maps recover about half of PushT (19 and 20 of 50 with DINOv3), a two-layer MLP almost all of it (40 of 50). With replanning, the DINOv3 ridge map reaches 48 of 50 on Wall, the same as native.</dd>
       </div>
       <div>
-        <dt><strong>Experiment 1a</strong>Rollouts</dt>
-        <dd><span class="verdict">Built.</span>Open-loop rollouts on DINO-WM&rsquo;s held-out trajectories from a native and a swapped start, with the error per step up to 10 steps ahead, and an action-ranking test: among 16 candidate action sequences, does the swapped world model still prefer the ones the native one prefers?</dd>
+        <dt><strong>Rollouts</strong>Errors do not compound</dt>
+        <dd><span class="verdict">Positive.</span>Over 10 predicted steps, the swapped world model&rsquo;s error relative to the native one shrinks, in 39 of 40 real-map cases. The loss sits at the encoder interface, not in the dynamics.</dd>
       </div>
       <div>
-        <dt><strong>Experiment 1b</strong>Planning with a swapped encoder</dt>
-        <dd><span class="verdict">Built.</span>DINO-WM plans with the donor encoder on all three tasks, on the same seeds as the native runs, so start and goal states match and success is compared pair by pair. Open-loop CEM by default; replanning (MPC) only for the best donor and map, because replanning can hide a latent that ranks actions badly.</dd>
+        <dt><strong>Geometry vs function</strong>Who reads matters</dt>
+        <dd><span class="verdict">Finding.</span>The block&rsquo;s pose survives every map, a random rotation included: a readout retrained on mapped features finds it as well as on native ones. But a segmentation probe prefers the rotation (95% of its accuracy) while planning prefers ridge and the MLP. What predicts planning is whether the map keeps the order of nearby states: action-ranking agreement tracks success at Spearman 0.94 over 18 configurations.</dd>
       </div>
       <div>
-        <dt><strong>Experiment 2</strong>Planning from glimpses</dt>
-        <dd><span class="verdict">Built.</span>The planner sees CanViT&rsquo;s canvas after 1 to 16 glimpses, rotated with the CanViT map, for each glimpse order, and logs how many pixels were seen. The curve to read is planning success against pixels seen.</dd>
+        <dt><strong>Glimpses</strong>One coarse look does most of it</dt>
+        <dd><span class="verdict">Partial.</span>One low-resolution view of the whole scene, a third of the pixels, plans 28 of 50 PushT episodes. Entropy-guided glimpses raise it to 33 of 50 after eight. A random first glimpse plans 1 of 50: what matters is seeing the whole scene, not how many pixels. Each glimpse count needs its own map.</dd>
       </div>
     </dl>
 
-    <figure class="research-fig research-fig--pk" data-figure="pkglimpse">
-      <canvas role="img" aria-label="Animated three-step illustration: glimpses taken coarse to fine on a PushT scene fill a 14 by 14 canvas, which is rotated into DINO-WM to plan."></canvas>
+    <figure class="research-fig research-fig--pk" data-figure="pkfloors">
+      <canvas role="img" aria-label="Animated three-step illustration: a random rotation scatters donor features away from their DINOv2 counterparts; a fitted rotation aligns the cloud as a whole but swaps nearby states; a small MLP keeps each state next to its own counterpart."></canvas>
       <div class="research-fig__controls" role="group" aria-label="Steps">
-        <button type="button" data-step="0" data-text="Glimpse. CanViT looks at the scene a piece at a time. Coarse-to-fine order: the whole scene at low resolution first, then each quadrant at full resolution." aria-pressed="true"><span class="pk-step-n">1</span>Glimpse</button>
-        <button type="button" data-step="1" data-text="Canvas. Each glimpse is written into a canvas on the world model&rsquo;s own 14 &times; 14 token grid. Cells seen only coarsely stay blurry." aria-pressed="false"><span class="pk-step-n">2</span>Canvas</button>
-        <button type="button" data-step="2" data-text="Plan. The canvas, rotated with the CanViT map, replaces the full view: the world model plans from what has been seen so far." aria-pressed="false"><span class="pk-step-n">3</span>Plan</button>
+        <button type="button" data-step="0" data-text="Floor. A random rotation keeps the shape of the cloud but puts every frame somewhere else. It plans 0 of 20." aria-pressed="true"><span class="pk-step-n">1</span>Floor</button>
+        <button type="button" data-step="1" data-text="Rotation. A fitted rotation lines the cloud up as a whole, which is enough to retrieve the right image, but nearby states trade places. Pushing a T needs exactly those small differences." aria-pressed="false"><span class="pk-step-n">2</span>Rotation</button>
+        <button type="button" data-step="2" data-text="Small MLP. Fitted on the task&rsquo;s own frames, it keeps each state next to its own counterpart, so the world model ranks actions as it would natively." aria-pressed="false"><span class="pk-step-n">3</span>MLP</button>
         <button type="button" class="pk-play" data-play aria-pressed="false" aria-label="Pause animation"><span class="pk-play__icon" aria-hidden="true"></span></button>
       </div>
-      <figcaption><span class="fig-num">Figure 2.</span> <span data-caption></span> Pixels seen counts a pixel only once it has been seen at native resolution (128&nbsp;px glimpses on a 224&nbsp;px frame). An illustration, not data.</figcaption>
+      <figcaption><span class="fig-num">Figure 2.</span> <span data-caption></span> An illustration of the finding, not data.</figcaption>
     </figure>
+
+    <h2>Planning from glimpses</h2>
+    <p>CanViT builds its scene canvas from a few glimpses. Each canvas is mapped into DINOv2 space with a ridge map fitted for that glimpse order and count, then the frozen world model plans from it.</p>
+
+    <figure class="research-fig research-fig--pk" data-figure="pkglimpse">
+      <canvas role="img" aria-label="Animated three-step illustration: glimpses taken coarse to fine on a PushT scene fill a 14 by 14 canvas, which is mapped into DINO-WM to plan."></canvas>
+      <div class="research-fig__controls" role="group" aria-label="Steps">
+        <button type="button" data-step="0" data-text="Glimpse. Coarse-to-fine order: the whole scene at low resolution first, then each quadrant at full resolution." aria-pressed="true"><span class="pk-step-n">1</span>Glimpse</button>
+        <button type="button" data-step="1" data-text="Canvas. Each glimpse is written into a canvas on the world model&rsquo;s own 14 &times; 14 token grid. Cells seen only coarsely stay blurry." aria-pressed="false"><span class="pk-step-n">2</span>Canvas</button>
+        <button type="button" data-step="2" data-text="Plan. The canvas, mapped into DINOv2 space, replaces the full view: the world model plans from what has been seen so far." aria-pressed="false"><span class="pk-step-n">3</span>Plan</button>
+        <button type="button" class="pk-play" data-play aria-pressed="false" aria-label="Pause animation"><span class="pk-play__icon" aria-hidden="true"></span></button>
+      </div>
+      <figcaption><span class="fig-num">Figure 3.</span> <span data-caption></span> Pixels seen counts a pixel only once it has been seen at native resolution (128&nbsp;px glimpses on a 224&nbsp;px frame). An illustration, not data.</figcaption>
+    </figure>
+
+    <figure class="pk-chart" aria-labelledby="pkLineCap">
+      <p class="pk-chart__title">PushT plans from a CanViT canvas, by number of glimpses</p>
+      <svg class="pk-line" viewBox="0 0 560 250" role="img" aria-label="Line chart. Entropy-guided coarse-to-fine: 28, 28, 30, 33 of 50 at 1, 2, 4, 8 glimpses. Coarse-to-fine: 28, 24, 25, 29. Random: 1, 10, 12, 19. Native full view: 43.">
+        <g class="pk-line__grid"><line x1="48" x2="545" y1="210" y2="210"/><line x1="48" x2="545" y1="170" y2="170"/><line x1="48" x2="545" y1="130" y2="130"/><line x1="48" x2="545" y1="90" y2="90"/><line x1="48" x2="545" y1="50" y2="50"/><line x1="48" x2="545" y1="10" y2="10"/></g>
+        <g class="pk-line__axis"><text x="38" y="214">0</text><text x="38" y="174">10</text><text x="38" y="134">20</text><text x="38" y="94">30</text><text x="38" y="54">40</text><text x="38" y="14">50</text><text x="80" y="238">1</text><text x="230" y="238">2</text><text x="380" y="238">4</text><text x="530" y="238">8</text></g>
+        <line class="pk-line__native" x1="48" x2="545" y1="38" y2="38"/>
+        <text class="pk-line__nat-label" x="545" y="31">native 43</text>
+        <polyline class="pk-line__s pk-line__s--rnd" points="80,206 230,170 380,162 530,134"/>
+        <polyline class="pk-line__s pk-line__s--c2f" points="80,98 230,114 380,110 530,94"/>
+        <polyline class="pk-line__s pk-line__s--eg" points="80,98 230,98 380,90 530,78"/>
+        <g class="pk-line__pts pk-line__pts--rnd"><circle cx="80" cy="206" r="4.5"/><circle cx="230" cy="170" r="4.5"/><circle cx="380" cy="162" r="4.5"/><circle cx="530" cy="134" r="4.5"/></g>
+        <g class="pk-line__pts pk-line__pts--c2f"><circle cx="230" cy="114" r="4.5"/><circle cx="380" cy="110" r="4.5"/><circle cx="530" cy="94" r="4.5"/></g>
+        <g class="pk-line__pts pk-line__pts--eg"><circle cx="80" cy="98" r="4.5"/><circle cx="230" cy="98" r="4.5"/><circle cx="380" cy="90" r="4.5"/><circle cx="530" cy="78" r="4.5"/></g>
+      </svg>
+      <ul class="pk-legend">
+        <li class="pk-legend--eg">Entropy-guided, coarse to fine</li>
+        <li class="pk-legend--c2f">Coarse to fine</li>
+        <li class="pk-legend--rnd">Random</li>
+        <li class="pk-legend--nat">Native, full view</li>
+      </ul>
+      <figcaption id="pkLineCap">Successful plans out of 50. At one glimpse the two coarse-to-fine orders are the same canvas: the whole scene at low resolution, a third of the pixels.</figcaption>
+    </figure>
+
+    <h2>What it says</h2>
+    <p>
+      Vision models may share a representation of the world, but not in a form a frozen world model can use after a
+      rotation. The pieces it needs, such as where the block is and how it is turned, are all still there. What a rotation
+      loses is precise distances between nearby states, and those are what planning runs on. A small map fitted on the
+      task restores them. So &ldquo;the same up to a rotation&rdquo; holds for recognising images, and fails for planning.
+    </p>
 
     <h2>Protocol</h2>
     <ul>
-      <li><strong>No leakage:</strong> maps are fitted only on frames from the world model&rsquo;s training trajectories. Its held-out trajectories are kept for testing.</li>
-      <li><strong>Paired comparisons:</strong> swapped and native runs share seeds, and intervals are bootstrapped over the same episodes.</li>
-      <li><strong>Controls:</strong> every result sits next to the random-rotation and shuffled-pair floors.</li>
-      <li><strong>Runs:</strong> each configuration is run once on test; the runner refuses to rerun one that already has results.</li>
+      <li><strong>Native baseline first:</strong> DINO-WM&rsquo;s own planning was rerun on all three tasks and matches the published numbers.</li>
+      <li><strong>No leakage:</strong> maps are fitted only on frames from the world model&rsquo;s training trajectories; its held-out trajectories are kept for testing.</li>
+      <li><strong>Paired comparisons:</strong> swapped and native runs share seeds, so start and goal states match.</li>
+      <li><strong>Controls:</strong> every result sits next to two floors that should fail. PointMaze is left out of the comparisons because one floor solves it.</li>
     </ul>
-
-    <figure class="research-fig research-fig--pk" data-figure="pkfloors">
-      <canvas role="img" aria-label="Animated three-step illustration of the controls: a fitted rotation puts donor features on top of their DINOv2 counterparts, a random rotation and a map fitted on shuffled pairs do not."></canvas>
-      <div class="research-fig__controls" role="group" aria-label="Steps">
-        <button type="button" data-step="0" data-text="Fitted. The map is fitted on matching frames, so each mapped donor feature lands on its own frame&rsquo;s DINOv2 feature. Lines join the two." aria-pressed="true"><span class="pk-step-n">1</span>Fitted</button>
-        <button type="button" data-step="1" data-text="Random rotation. The cloud has the right shape but sits in the wrong place: every frame is mapped onto some other frame." aria-pressed="false"><span class="pk-step-n">2</span>Random</button>
-        <button type="button" data-step="2" data-text="Shuffled pairs. A map fitted on mismatched frames finds no common structure and shrinks everything towards the middle." aria-pressed="false"><span class="pk-step-n">3</span>Shuffled</button>
-        <button type="button" class="pk-play" data-play aria-pressed="false" aria-label="Pause animation"><span class="pk-play__icon" aria-hidden="true"></span></button>
-      </div>
-      <figcaption><span class="fig-num">Figure 3.</span> <span data-caption></span> Floors are expected to fail; a fitted map only counts if it plans well above them. An illustration, not data.</figcaption>
-    </figure>
 
     <h2>Next</h2>
     <ul>
-      <li>First cluster block: rollouts and planning for DINOv3 and SigLIP&nbsp;2, rotation against ridge and the two floors.</li>
-      <li>Then V-JEPA&nbsp;2 and CanViT as donors, and the remaining map types.</li>
-      <li>A glimpse pilot on PushT: where does planning from a canvas stop improving?</li>
+      <li>A short arXiv note: the draft has all the results above.</li>
+      <li>Not run yet: glimpses that accumulate while the robot replans, planning from a middle layer of SigLIP&nbsp;2, and intuitive physics with V-JEPA&nbsp;2.</li>
     </ul>
-    <p>Results will appear here once they have been read.</p>
 
     <p class="proj-note">
       My earlier active vision project, <a class="inline-link" href="active-vision.html">foveated segmentation on reduced hardware</a>,
@@ -172,6 +224,18 @@
   </footer>
 
   <script src="../script.js?v=labelmap-2"></script>
-  <script src="../figures.js?v=labelmap-5" defer></script>
+  <script src="../figures.js?v=labelmap-6" defer></script>
+  <script>
+    // charts draw in when they scroll into view
+    (function () {
+      var charts = document.querySelectorAll(".pk-chart");
+      if (!("IntersectionObserver" in window)) return;
+      charts.forEach(function (c) { c.classList.add("is-waiting"); });
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.remove("is-waiting"); io.unobserve(e.target); } });
+      }, { threshold: 0.35 });
+      charts.forEach(function (c) { io.observe(c); });
+    })();
+  </script>
 </body>
 </html>
