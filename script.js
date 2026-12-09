@@ -84,25 +84,22 @@
     sections.forEach((section) => navObserver.observe(section));
   }
 
-  // ———————— Street in 3D: three.js, loaded only when close ————————
-  const depth = document.querySelector("[data-depth]");
-  if (depth) {
+  // ———————— Plato's Key in 3D: three.js, loaded only when close ————————
+  const pkx = document.querySelector("[data-pkx]");
+  if (pkx) {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let gl = null;
     try { gl = document.createElement("canvas").getContext("webgl2") || document.createElement("canvas").getContext("webgl"); } catch (e) { gl = null; }
+    const fail = () => pkx.classList.add("pkx--static");
     if (!gl || !window.IntersectionObserver) {
-      depth.remove();
+      fail();
     } else {
-      if (reduced) depth.classList.add("depth--static");
       const io = new IntersectionObserver((es) => {
         if (!es.some((e) => e.isIntersecting)) return;
         io.disconnect();
-        const go = () => import("./assets/js/street3d.min.js?v=1")
-          .then((m) => m.mount(depth, window.LABELMAP, { reduced }))
-          .catch(() => depth.remove());
-        if (window.LABELMAP) go(); else window.addEventListener("load", go, { once: true });
+        import("./assets/js/pkspace.min.js?v=1").then((m) => m.mount(pkx, { reduced })).catch(fail);
       }, { rootMargin: "600px 0px" });
-      io.observe(depth);
+      io.observe(pkx);
     }
   }
 })();
