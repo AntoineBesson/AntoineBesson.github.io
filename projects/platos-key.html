@@ -69,10 +69,7 @@
       can its mapped canvas stand in for a full view, and how many glimpses does that take?
     </p>
 
-    <aside class="pk-answer">
-      <p class="pk-answer__label">Short answer, so far</p>
-      <p>Not with a rotation. A rotation plus scale keeps at most 4 of 50 PushT plans, for every donor. A small nonlinear map, fitted on the task&rsquo;s own frames, gets DINOv3 to 40 of 50, against 43 for the native encoder. The information is there; a rotation just does not put it where the world model looks.</p>
-    </aside>
+    <p class="pk-lead">Not with a rotation. A rotation plus scale keeps at most 4 of 50 PushT plans, for every donor. A small nonlinear map, fitted on the task&rsquo;s own frames, gets DINOv3 to 40 of 50, against 43 for the native encoder. The information is there; a rotation just does not put it where the world model looks.</p>
 
     <figure class="research-fig research-fig--pk" data-figure="pkswap">
       <canvas role="img" aria-label="Animated three-step illustration: a scene is encoded by DINOv2 and by a donor model, the donor features are rotated and scaled onto DINOv2 features, and the frozen DINO-WM plans a push of the T block to its goal."></canvas>
