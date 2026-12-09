@@ -525,6 +525,8 @@
   // where an idle viewer's attention goes: objects first, in image coordinates
   const LM_TARGETS = [[680, 600], [1105, 600], [1265, 300], [290, 570], [905, 455], [60, 380], [780, 150], [1225, 590], [1370, 520], [470, 540]];
 
+  window.LABELMAP = { W: LM_W, H: LM_H, classes: LM_CLASSES, polys: LM_POLYS, targets: LM_TARGETS };
+
   const rgb = (c, a) => (a == null ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`);
 
   function labelmapFigure(fig) {

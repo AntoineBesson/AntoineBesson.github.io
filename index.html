@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Hanken+Grotesk:ital,wght@0,400;0,600;1,400&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=labelmap-5" />
+  <link rel="stylesheet" href="style.css?v=blend-1" />
 </head>
 <body>
 
@@ -44,8 +44,9 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
           </svg>
         </button>
-        <button class="hamburger" id="hamburger" aria-label="Toggle menu">
-          <span></span><span></span><span></span>
+        <button class="menu-btn" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+          <span class="menu-btn__label">Menu</span>
+          <span class="menu-btn__icon" aria-hidden="true"><span></span><span></span></span>
         </button>
       </div>
     </div>
@@ -75,6 +76,16 @@
       <canvas role="img" aria-label="A street in Ho Chi Minh City drawn as a semantic segmentation label map: road in purple, buildings in grey, trees in olive, cars in blue, riders in red. A square glimpse moves across it and shows the real photograph inside."></canvas>
     </figure>
   </section>
+
+  <!-- ===================== DEPTH (three.js, lazy) ===================== -->
+  <figure class="depth" data-depth>
+    <div class="depth__stage">
+      <figcaption class="depth__caption">
+        The same street, lifted. Each cell of the label map becomes a column whose height is set by its class.
+        <span class="depth__hint">Point or tap to send a glimpse.</span>
+      </figcaption>
+    </div>
+  </figure>
 
   <!-- ===================== RESEARCH ===================== -->
   <section class="section field field--road" id="research">
@@ -402,7 +413,7 @@
     </div>
   </footer>
 
-  <script src="script.js?v=labelmap-3"></script>
-  <script src="figures.js?v=labelmap-5" defer></script>
+  <script src="script.js?v=blend-1"></script>
+  <script src="figures.js?v=blend-1" defer></script>
 </body>
 </html>
