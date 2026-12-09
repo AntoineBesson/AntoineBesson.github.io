@@ -77,16 +77,6 @@
     </figure>
   </section>
 
-  <!-- ===================== DEPTH (three.js, lazy) ===================== -->
-  <figure class="depth" data-depth>
-    <div class="depth__stage">
-      <figcaption class="depth__caption">
-        The same street, lifted. Each cell of the label map becomes a column whose height is set by its class.
-        <span class="depth__hint">Point or tap to send a glimpse.</span>
-      </figcaption>
-    </div>
-  </figure>
-
   <!-- ===================== RESEARCH ===================== -->
   <section class="section field field--road" id="research">
     <div class="section__container">
@@ -187,23 +177,35 @@
         <h2 class="section__title">Projects</h2>
       </header>
 
-      <div class="projects-table">
-        <a href="projects/platos-key.html" class="projects-table__row row--sky">
-          <div class="projects-table__name">
-            <span class="sw" aria-hidden="true"></span>
-            <div>
-              <h3 class="projects-table__title">Plato&rsquo;s Key for World Models</h3>
-              <p class="projects-table__desc">In progress. Can a closed-form rotation move another vision model&rsquo;s features into a frozen DINO-WM world model so it still plans, and can a few CanViT glimpses stand in for the full view?</p>
-            </div>
+      <article class="pkx" data-pkx>
+        <div class="pkx__text">
+          <h3 class="pkx__title"><a href="projects/platos-key.html">Plato&rsquo;s Key for World Models</a></h3>
+          <p class="pkx__lede">
+            Can a closed-form rotation carry another vision model&rsquo;s features into a frozen DINO-WM world model,
+            so that it still plans? A rotation keeps the coarse shape of the feature space, but not which nearby state
+            is closer to the goal, and that is what planning runs on.
+          </p>
+        </div>
+        <figure class="pkx__fig">
+          <div class="pkx__stage"></div>
+          <figcaption>
+            States of five trajectories in the world model&rsquo;s feature space, and a planner that steps to whichever
+            nearby state looks closest to the goal (yellow). Synthetic points, an illustration, not data. Scores are PushT
+            plans out of 50 from the project page. Drag to turn.
+          </figcaption>
+        </figure>
+        <div class="pkx__controls">
+          <div class="pkx__modes" role="group" aria-label="Encoder feeding the world model">
+            <button type="button" data-pkx-mode="native" aria-pressed="true"><span>Native DINOv2</span><span class="pkx__score">43/50</span></button>
+            <button type="button" data-pkx-mode="rotation" aria-pressed="false"><span>DINOv3, rotation + scale</span><span class="pkx__score">2/50</span></button>
+            <button type="button" data-pkx-mode="mlp" aria-pressed="false"><span>DINOv3, small MLP</span><span class="pkx__score">40/50</span></button>
           </div>
-          <div class="projects-table__tech">
-            <span class="ptag">PyTorch</span>
-            <span class="ptag">World models</span>
-            <span class="ptag">Active vision</span>
-          </div>
-          <div class="projects-table__year">2026</div>
-        </a>
+          <p class="pkx__status" data-pkx-status aria-live="polite"></p>
+          <a href="projects/platos-key.html" class="link-arrow">Project page</a>
+        </div>
+      </article>
 
+      <div class="projects-table">
         <a href="projects/detection-inference-optimization.html" class="projects-table__row row--car">
           <div class="projects-table__name">
             <span class="sw" aria-hidden="true"></span>
