@@ -1,0 +1,82 @@
+:root {
+  --bg: #0c0e11;
+  --ink: #e9ebee;
+  --muted: #8a919a;
+  --rule: #2a2e35;
+  --road: #a35ca3;
+  --sign: #dcdc00;
+  --person: #dc143c;
+  --ff: "Martian Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+body { font-family: var(--ff); font-size: 12px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+#field { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
+
+.hud { position: fixed; inset: 0; pointer-events: none; animation: fade .8s ease both; }
+@keyframes fade { from { opacity: 0; } }
+.hud__top {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); left: 16px; right: 16px;
+  display: flex; gap: 16px; align-items: baseline; text-transform: uppercase; letter-spacing: .08em; font-size: 11px;
+}
+.hud__back { color: var(--muted); text-decoration: none; pointer-events: auto; }
+.hud__back:hover { color: var(--ink); }
+.hud__title { color: var(--ink); }
+.hud__wind { color: var(--muted); margin-left: auto; }
+.hud__inv {
+  position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 24px); left: 16px;
+  display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); max-width: calc(100% - 32px);
+}
+.hud__inv b { color: var(--ink); font-weight: 500; }
+.hud__inv .sel { color: var(--ink); border-bottom: 1px solid var(--sign); }
+.hud__log {
+  position: absolute; left: 16px; right: 16px; bottom: 44px; margin: 0; max-width: 56ch;
+  color: var(--ink); text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg); transition: opacity .6s;
+}
+.hud__keys { position: absolute; left: 16px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); }
+.hud__keys b { color: var(--ink); font-weight: 500; }
+.pad { display: none; }
+
+.skip {
+  position: fixed; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); margin: 0; text-align: center;
+  color: var(--muted); letter-spacing: .12em; text-transform: uppercase; font-size: 11px; animation: fade 1.2s 2.5s ease both;
+}
+
+.sheet {
+  position: fixed; inset: 0; background: rgba(12, 14, 17, .94); display: flex; flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top)) 16px 16px; z-index: 5;
+}
+.sheet[hidden] { display: none; }
+.sheet header { display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid var(--rule); padding-bottom: 10px; }
+.sheet h2 { margin: 0; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .12em; }
+.sheet header span { color: var(--muted); }
+.sheet button, .pad button {
+  font: inherit; color: var(--ink); background: none; border: 1px solid var(--rule); padding: 6px 12px; cursor: pointer;
+  text-transform: uppercase; letter-spacing: .08em; font-size: 11px;
+}
+.sheet button:hover { border-color: var(--muted); }
+.sheet header button { margin-left: auto; }
+#atlasCanvas { flex: 1; width: 100%; min-height: 0; margin-top: 12px; touch-action: none; cursor: pointer; }
+.sheet__hint { color: var(--muted); margin: 10px 0 0; }
+.sheet--text #journalBody { overflow: auto; max-width: 64ch; padding-top: 16px; }
+#journalBody h3 { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 24px 0 8px; }
+#journalBody h3:first-child { margin-top: 0; }
+#journalBody p { margin: 0 0 8px; }
+#journalBody ul { list-style: none; padding: 0; margin: 0; }
+#journalBody li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+#journalBody .dim { color: var(--muted); }
+#journalBody blockquote { margin: 0 0 12px; padding-left: 12px; border-left: 1px solid var(--road); }
+
+@media (hover: none), (max-width: 700px) {
+  .hud__keys { display: none; }
+  .pad {
+    display: flex; position: absolute; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 6px; pointer-events: auto;
+  }
+  .pad button { flex: 1; padding: 12px 0; background: rgba(12, 14, 17, .7); font-size: 10px; letter-spacing: .04em; }
+  .hud__log { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 52px); }
+}
+@media (max-width: 520px) {
+  .hud__title { display: none; }
+  .hud__top { font-size: 10px; }
+}

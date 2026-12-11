@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Games</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg: #0c0e11; --ink: #e9ebee; --muted: #8a919a; --rule: #2a2e35; --veg: #6b8e23; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); }
+    body { font: 13px/1.6 "Martian Mono", ui-monospace, Menlo, Consolas, monospace; padding: clamp(24px, 8vw, 96px) clamp(20px, 6vw, 72px); max-width: 760px; }
+    a { color: inherit; }
+    .crumb { color: var(--muted); text-decoration: none; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+    .crumb:hover { color: var(--ink); }
+    h1 { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .12em; margin: 48px 0 8px; color: var(--muted); }
+    ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+    li a { display: grid; grid-template-columns: 5ch 1fr; gap: 0 16px; padding: 20px 0; border-bottom: 1px solid var(--rule); text-decoration: none; }
+    li a:hover .name { text-decoration: underline; text-underline-offset: 4px; }
+    .glyph { color: var(--veg); font-size: 18px; line-height: 1.2; }
+    .name { font-size: 15px; font-weight: 500; }
+    .desc { grid-column: 2; color: var(--muted); max-width: 52ch; }
+    footer { margin-top: 40px; color: var(--muted); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <a class="crumb" href="/">&larr; antoinebesson.github.io</a>
+  <h1>Games</h1>
+  <ul>
+    <li>
+      <a href="wind-atlas/">
+        <span class="glyph" aria-hidden="true">/|\</span>
+        <span class="name">Wind Atlas</span>
+        <span class="desc">Walk a windswept ASCII land, chart it, raise cairns and plant seeds that grow on the real clock. Slow on purpose. Your atlas is saved in this browser, so close the tab and come back tomorrow.</span>
+      </a>
+    </li>
+  </ul>
+  <footer>Grass rendering after the idea in yusen-dev/living-ascii (MIT).</footer>
+</body>
+</html>
