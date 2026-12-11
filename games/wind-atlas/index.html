@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0c0e11" />
+  <title>Wind Atlas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="wind-atlas.css?v=2" />
+</head>
+<body>
+  <canvas id="field" aria-label="Wind Atlas world view"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <div class="hud__top">
+      <a class="hud__back" href="../">&larr; games</a>
+      <span class="hud__title">Wind Atlas</span>
+      <span class="hud__wind" id="wind"></span>
+    </div>
+    <div class="hud__inv" id="inv"></div>
+    <p class="hud__log" id="log" aria-live="polite"></p>
+    <div class="hud__keys" id="keys">
+      <span><b>arrows</b> walk</span>
+      <span><b>E</b> plant</span>
+      <span><b>Q</b> seed</span>
+      <span><b>B</b> cairn</span>
+      <span><b>M</b> atlas</span>
+      <span><b>J</b> journal</span>
+    </div>
+    <div class="pad" id="pad">
+      <button data-act="plant">plant</button>
+      <button data-act="cycle">seed</button>
+      <button data-act="cairn">cairn</button>
+      <button data-act="atlas">atlas</button>
+      <button data-act="journal">journal</button>
+    </div>
+  </div>
+
+  <p class="skip" id="skip" hidden>tap or press any key</p>
+
+  <section class="sheet" id="atlas" hidden aria-label="Atlas">
+    <header><h2>Atlas</h2><span id="atlasStats"></span><button data-close>close</button></header>
+    <canvas id="atlasCanvas"></canvas>
+    <p class="sheet__hint">Cairns are marked in purple. Tap one to walk the wind there.</p>
+  </section>
+
+  <section class="sheet sheet--text" id="journal" hidden aria-label="Journal">
+    <header><h2>Journal</h2><button data-close>close</button></header>
+    <div id="journalBody"></div>
+  </section>
+
+  <script src="wind-atlas.js?v=2"></script>
+</body>
+</html>
