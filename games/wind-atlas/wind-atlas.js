@@ -348,7 +348,7 @@
         case B.DEEP: out[0] = 'c~'; out[1] = PAL.sea[1]; break;
         case B.SEA: out[0] = 'c~'; out[1] = PAL.sea[2]; break;
         case B.SAND: out[0] = 'c.'; out[1] = PAL.sand[3]; break;
-        case B.MEADOW: out[0] = 's1' + ((Math.round(wind.ang / Math.PI * ANG) % ANG + ANG) % ANG); out[1] = PAL.grass[3]; break;
+        case B.MEADOW: out[0] = 's0' + (ANG / 2 + (g < 0.5 ? 1 : -1)); out[1] = PAL.grass[4]; break;
         case B.FOREST: out[0] = g < 0.5 ? 'cY' : 'cT'; out[1] = PAL.forest[3]; break;
         case B.HILL: out[0] = g < 0.6 ? 'cn' : 'c^'; out[1] = PAL.rock[3]; break;
         case B.MOUNT: out[0] = 'c^'; out[1] = PAL.rock[4]; break;
@@ -430,6 +430,7 @@
   function draw(t, now, opts) {
     const { size, cx, cy, flattenAt, wake, game, fogK } = opts;
     const wind = windAt(now);
+    const motesX = Math.cos(wind.ang), motesY = Math.sin(wind.ang);
     ctx.fillStyle = '#0c0e11';
     ctx.fillRect(0, 0, W, H);
     const cols = Math.ceil(W / size) + 2, rows = Math.ceil(H / size) + 2;
@@ -441,11 +442,21 @@
       for (let i = 0; i < cols; i++) {
         const x = x0 + i, px = offX + i * size;
         let lit = true, show = true;
+        let edge = 1;
         if (game) {
           lit = inVision(x, y);
           show = lit || isSeen(x, y);
+          if (lit) {
+            const dx = x - S.x, dy = y - S.y, d = Math.sqrt(dx * dx + dy * dy);
+            edge = d > VISION - 3 ? clamp((VISION + 1 - d) / 4, 0.45, 1) : 1;
+          }
         }
-        if (!show) continue;
+        if (!show) {
+          // the unknown is not empty: motes drift through it on the same wind
+          const mx = x - Math.floor(t * 1.3 * motesX), my = y - Math.floor(t * 1.3 * motesY);
+          if (hash2(mx, my, 21) < 0.022) blit('c.', PAL.rock[4], px, py, size);
+          continue;
+        }
         if (fogK && !(inVision(x, y) || isSeen(x, y))) {
           if (fogK > 0.98) continue;
           ctx.globalAlpha = 1 - fogK;
@@ -478,8 +489,9 @@
           }
           if (x === S.x && y === S.y) { gid = 'c@'; col = SOLID.person; }
         }
+        if (edge < 1) ctx.globalAlpha = edge;
         if (gid !== 'c ') blit(gid, col, px, py, size);
-        if (fogK) ctx.globalAlpha = 1;
+        if (fogK || edge < 1) ctx.globalAlpha = 1;
       }
     }
   }
@@ -669,6 +681,31 @@
     windEl.textContent = `${force} wind from the ${windName(w.ang)} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }
 
+  // Bloomed plants sow themselves downwind every few hours, so a garden left
+  // alone for days grows into a meadow of its own. Deterministic per plant.
+  const SOW_EVERY = 4 * 3600e3;
+  function sow(now) {
+    let added = 0;
+    for (let i = 0; i < S.plants.length && S.plants.length < 500; i++) {
+      const p = S.plants[i];
+      const bloomAt = p.t + (biomeAt(p.x, p.y) === SPECIES[p.s].likes ? BLOOM_LIKED : BLOOM_OTHER);
+      const due = Math.min(3, Math.floor((now - bloomAt) / SOW_EVERY));
+      while ((p.k || 0) < due) {
+        const n = (p.k = (p.k || 0) + 1);
+        const at = bloomAt + n * SOW_EVERY;
+        const w = windAt(at);
+        const dist = 2 + Math.floor(hash2(p.x * 7 + n, p.y, 61) * 5);
+        const ang = w.ang + (hash2(p.x, p.y * 7 + n, 62) - 0.5) * 1.2;
+        const x = p.x + Math.round(Math.cos(ang) * dist), y = p.y + Math.round(Math.sin(ang) * dist);
+        if (!canHold(biomeAt(x, y)) || plantAt(x, y) || cairnAt(x, y)) continue;
+        S.plants.push({ x, y, s: p.s, t: at, w: 1 });
+        added++;
+      }
+    }
+    if (added) dirty = true;
+    return added;
+  }
+
   function awayRecap() {
     const now = Date.now();
     const gone = now - (S.last || now);
@@ -679,6 +716,7 @@
     if (gone < 5 * 60e3) return;
     let bloomed = 0;
     for (const p of S.plants) {
+      if (p.t > S.last) continue;
       const was = plantStage(p, S.last), is = plantStage(p, now);
       if (was < 3 && is === 3) bloomed++;
     }
@@ -686,10 +724,12 @@
     const span = hrs >= 48 ? `${Math.round(hrs / 24)} days` : hrs >= 1.5 ? `${Math.round(hrs)} hours` : `${Math.round(gone / 60e3)} minutes`;
     const bits = [`You were away ${span}.`];
     if (bloomed) bits.push(`${bloomed} plant${bloomed > 1 ? 's' : ''} bloomed.`);
+    if (sowedOnReturn) bits.push(`The wind sowed ${sowedOnReturn} new plant${sowedOnReturn > 1 ? 's' : ''} from your blooms.`);
     bits.push(`The wind now comes from the ${windName(windAt(now).ang)}.`);
     say(bits.join(' '), 10000);
   }
 
+  let sowedOnReturn = 0;
   function startGame() {
     if (mode === 'game') return;
     mode = 'game';
@@ -697,6 +737,7 @@
     $('skip').hidden = true;
     hud.hidden = false;
     reveal(S.x, S.y, VISION);
+    sowedOnReturn = sow(Date.now());
     renderInv(); renderWind(Date.now());
     awayRecap();
   }
@@ -997,7 +1038,7 @@
       if (Math.abs(camX - S.x - 0.5) < 0.01) camX = S.x + 0.5;
       if (Math.abs(camY - S.y - 0.5) < 0.01) camY = S.y + 0.5;
       draw(reduce ? 0 : t, now, { size: cellSize, cx: camX, cy: camY, game: true });
-      if (ms - lastHud > 10000) { renderWind(now); lastHud = ms; }
+      if (ms - lastHud > 10000) { renderWind(now); if (sow(now)) say('The wind carries seed from one of your blooms.'); lastHud = ms; }
       if (dirty && ms - lastSave > 2000) { save(); lastSave = ms; }
     }
     requestAnimationFrame(frame);
