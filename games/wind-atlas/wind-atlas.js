@@ -428,7 +428,7 @@
   let cellSize = 18;
   let camX = 0, camY = 0;          // smoothed camera, world cells
   function draw(t, now, opts) {
-    const { size, cx, cy, flattenAt, wake, game, fogK } = opts;
+    const { size, cx, cy, flattenAt, wake, game, fogK, dimOthers } = opts;
     const wind = windAt(now);
     const motesX = Math.cos(wind.ang), motesY = Math.sin(wind.ang);
     ctx.fillStyle = '#0c0e11';
@@ -462,7 +462,7 @@
           ctx.globalAlpha = 1 - fogK;
         }
         let flatten = 0;
-        if (flattenAt) flatten = flattenAt(x, y);
+        if (flattenAt) { flatten = flattenAt(x, y); if (flatten < 0.05 && dimOthers) ctx.globalAlpha = 1 - dimOthers; }
         if (wake) {
           const wk = wake(px, py);
           if (wk <= 0) { if (hash2(x, y, 3) < 0.06) blit('c.', PAL.grass[2], px, py, size); continue; }
@@ -491,7 +491,7 @@
         }
         if (edge < 1) ctx.globalAlpha = edge;
         if (gid !== 'c ') blit(gid, col, px, py, size);
-        if (fogK || edge < 1) ctx.globalAlpha = 1;
+        if (fogK || edge < 1 || dimOthers) ctx.globalAlpha = 1;
       }
     }
   }
@@ -622,7 +622,7 @@
       const hgt = lerp(f / 34, f / isz, Math.pow(kk, 1.6));
       // forward speed tapers as we pitch down; we arrive over home
       const travel = 34 * (1 - ease(el / (FLY_END + TILT_DUR)));
-      const wakeR = el < 2.6 ? Math.pow(Math.max(0, el - 0.15), 2) * 40 : null;
+      const e0 = Math.max(0, el - 0.1), wakeR = el < 2.6 ? e0 * 18 + e0 * e0 * 36 : null;
       drawFlight(t, now, phi, hgt, S.hx + 0.5, S.hy + 0.5 + travel, wakeR);
       void k;
       return;
@@ -650,6 +650,7 @@
       size, cx: lerp(S.hx, S.x, smooth(k)) + 0.5, cy: lerp(S.hy, S.y, smooth(k)) + 0.5,
       flattenAt: lay > 0 ? flattenAt : null,
       fogK: k,
+      dimOthers: lay * 0.5,
     });
     if (zoomStart >= 0 && k >= 1) startGame();
   }
