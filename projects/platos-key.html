@@ -116,12 +116,12 @@
         <dd><span class="verdict">Positive.</span>Linear maps recover about half of PushT (19 and 20 of 50 with DINOv3), a two-layer MLP almost all of it (40 of 50). With replanning, the DINOv3 ridge map reaches 48 of 50 on Wall, the same as native.</dd>
       </div>
       <div>
-        <dt><strong>Rollouts</strong>Errors do not compound</dt>
-        <dd><span class="verdict">Positive.</span>Over 10 predicted steps, the swapped world model&rsquo;s error relative to the native one shrinks, in 39 of 40 real-map cases. The loss sits at the encoder interface, not in the dynamics.</dd>
+        <dt><strong>Rollouts</strong>Errors mostly do not compound</dt>
+        <dd><span class="verdict">Mostly.</span>On PushT and Wall, over 10 predicted steps, the swapped world model&rsquo;s error relative to the native one shrinks in 39 of 40 real-map cases: there the loss sits at the encoder interface, not in the dynamics. On PointMaze it grows for the linear and MLP maps, by up to 1.7 times, so longer horizons may tell a different story.</dd>
       </div>
       <div>
         <dt><strong>Geometry vs function</strong>Who reads matters</dt>
-        <dd><span class="verdict">Finding.</span>The block&rsquo;s pose survives every map, a random rotation included: a readout retrained on mapped features finds it as well as on native ones. But a segmentation probe prefers the rotation (95% of its accuracy) while planning prefers ridge and the MLP. What predicts planning is whether the map keeps the order of nearby states: action-ranking agreement tracks success at Spearman 0.94 over 18 configurations.</dd>
+        <dd><span class="verdict">Finding.</span>The block&rsquo;s pose mostly survives every map, a random rotation included: a readout retrained on mapped features finds it within a few points of native ones. But a segmentation probe prefers the rotation (95% of its accuracy) while planning prefers ridge and the MLP. What tracks planning is whether the map keeps the order of nearby states (action-ranking agreement, Spearman 0.94 over 18 configurations), about as well as the map&rsquo;s error on task frames. Both are exploratory at this sample size.</dd>
       </div>
       <div>
         <dt><strong>Glimpses</strong>One coarse look does most of it</dt>
@@ -181,8 +181,8 @@
     <p>
       Vision models may share a representation of the world, but not in a form a frozen world model can use after a
       rotation. The pieces it needs, such as where the block is and how it is turned, are all still there. What a rotation
-      loses is precise distances between nearby states, and those are what planning runs on. A small map fitted on the
-      task restores them. So &ldquo;the same up to a rotation&rdquo; holds for recognising images, and fails for planning.
+      fails to do is put the precise state where the frozen predictor expects it: a random rotation keeps distances
+      roughly intact and still plans nothing. A small map fitted on the task puts it back in place. So &ldquo;the same up to a rotation&rdquo; holds for recognising images, and fails for planning.
     </p>
 
     <h2>Protocol</h2>
@@ -190,7 +190,7 @@
       <li><strong>Native baseline first:</strong> DINO-WM&rsquo;s own planning was rerun on all three tasks and matches the published numbers.</li>
       <li><strong>No leakage:</strong> maps are fitted only on frames from the world model&rsquo;s training trajectories; its held-out trajectories are kept for testing.</li>
       <li><strong>Paired comparisons:</strong> swapped and native runs share seeds, so start and goal states match.</li>
-      <li><strong>Controls:</strong> every result sits next to two floors that should fail. PointMaze is left out of the comparisons because one floor solves it.</li>
+      <li><strong>Controls:</strong> every result sits next to two floors that should fail. PointMaze is left out of the main comparisons because one floor solves it. Counting it as the original plan said, rotation passes there for every donor and narrowly misses on Wall with DINOv3; the paper reports both readings.</li>
     </ul>
 
     <h2>Next</h2>
