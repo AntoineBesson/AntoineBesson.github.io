@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Active Vision on Reduced Hardware: foveated video segmentation on a single T4 GPU. Research by Antoine Besson, currently paused." />
+  <meta name="description" content="Active Vision on Reduced Hardware: foveated video segmentation on a single T4 GPU. Research by Antoine Besson, now training a warp-native segmenter." />
   <title>Active Vision on Reduced Hardware | Antoine Besson</title>
   <link rel="stylesheet" href="../style.css?v=labelmap-5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -45,7 +45,7 @@
       </nav>
       <div class="proj-header__meta">
         <span class="proj-header__tags">PyTorch &middot; Segmentation &middot; T4 latency &middot; Cityscapes-VPS</span>
-        <span class="proj-header__date">Paused &middot; 2026</span>
+        <span class="proj-header__date">Ongoing &middot; 2026</span>
       </div>
       <h1 class="proj-header__title">Active Vision<br>on Reduced Hardware</h1>
     </div>
@@ -54,8 +54,11 @@
   <div class="proj-content">
 
     <p class="proj-note">
-      Paused. This project is on hold while I work on <a class="inline-link" href="platos-key.html">Plato&rsquo;s Key for world models</a>,
-      which takes active vision from segmentation to planning. The results below are where it stopped.
+      New phase, since 18 December 2026. Every method below keeps a frozen backbone. The project now trains its own
+      single-pass segmenter for the T4: DINOv3 ViT-S/16 reading a warped frame, with its rotary position embeddings given
+      the scene coordinates of each token, judged against the same model on a uniform frame at equal T4 latency.
+      Methods 7 to 11 are on hold, not dropped. An external audit of Methods 1 to 6 (18 December) left their verdicts
+      unchanged; its fixes are merged.
     </p>
 
     <h2>Question</h2>
@@ -161,9 +164,11 @@
 
     <h2>Next</h2>
     <ul>
-      <li>Streamed T4 timing of Method 10&rsquo;s two PIDNet-S finalists, then a single reading on val.</li>
-      <li>T4 timing of Method 7&rsquo;s two BiSeNetV2 finalists.</li>
-      <li>Started just before the pause: fine-tuning the segmenter on warped frames (Method&nbsp;11), the first step that changes the model&rsquo;s weights. Its sanity gate (gate&nbsp;0) passed for both models on 2026-12-01; the full fine-tuning runs have not started.</li>
+      <li>Gate 0, latency before training, done on 19 December on a Colab T4: at 12 blocks the model costs 13.6 to 14.5&nbsp;ms at height 384 and about 19&nbsp;ms at height 448, about what PIDNet-S costs on the full frame. Both heights are the operating points; the plan&rsquo;s projections were optimistic by about 3&nbsp;ms.</li>
+      <li>Gate 1, submitted on 20 December: the uniform model trained on 15 Cityscapes cities and scored on 3 held-out ones, to check training before any warp.</li>
+      <li>Then the warps, with settings fixed before any run: a static horizon prior and a learned per-frame warp, each against the uniform model at the same measured latency.</li>
+      <li>On hold: streamed T4 timing of Method 10&rsquo;s two PIDNet-S finalists, then a single reading on val.</li>
+      <li>On hold: T4 timing of Method 7&rsquo;s two BiSeNetV2 finalists, and fine-tuning PIDNet-S and BiSeNetV2 on warped frames (Method&nbsp;11, gate&nbsp;0 passed on 2026-12-01).</li>
       <li>The same readings on an embedded GPU, where only the latency tables change.</li>
     </ul>
 

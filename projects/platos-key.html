@@ -69,7 +69,7 @@
       can its mapped canvas stand in for a full view, and how many glimpses does that take?
     </p>
 
-    <p class="pk-lead">Not with a rotation. A rotation plus scale keeps at most 4 of 50 PushT plans, for every donor. A small nonlinear map, fitted on the task&rsquo;s own frames, gets DINOv3 to 40 of 50, against 43 for the native encoder. The information is there; a rotation just does not put it where the world model looks.</p>
+    <p class="pk-lead">Not with a rotation. A rotation plus scale keeps at most 3 of 50 PushT plans, for every donor. A small nonlinear map, fitted on the task&rsquo;s own frames, gets DINOv3 to 40 of 50, against 43 for the native encoder. The information is there; a rotation just does not put it where the world model looks.</p>
 
     <figure class="research-fig research-fig--pk" data-figure="pkswap">
       <canvas role="img" aria-label="Animated three-step illustration: a scene is encoded by DINOv2 and by a donor model, the donor features are rotated and scaled onto DINOv2 features, and the frozen DINO-WM plans a push of the T block to its goal."></canvas>
@@ -90,7 +90,7 @@
     </ul>
 
     <h2>Findings so far</h2>
-    <p class="pk-lede">About 190 GPU hours on a P100 cluster, 50 episodes per configuration on the same seeds as the native runs. These are draft numbers from the write-up in progress, with 95% intervals in the paper.</p>
+    <p class="pk-lede">About 290 GPU hours on a P100 and 3090 cluster, 50 episodes per configuration on the same seeds as the native runs. These are draft numbers from the write-up in progress, with 95% intervals in the paper.</p>
 
     <figure class="pk-chart" aria-labelledby="pkBarsCap">
       <p class="pk-chart__title">PushT planning with DINOv3 as the donor</p>
@@ -109,23 +109,23 @@
     <dl class="findings">
       <div>
         <dt><strong>Rotation</strong>Does not carry planning</dt>
-        <dd><span class="verdict verdict--neg">Negative.</span>Rotation plus scale keeps at most 4 of 50 PushT plans for any of the four donors. On Wall it keeps part of it (20 of 50 with DINOv3, native 30): reaching a door needs a coarse position, pushing a T into place needs a precise one.</dd>
+        <dd><span class="verdict verdict--neg">Negative.</span>Rotation plus scale keeps at most 3 of 50 PushT plans for any of the four donors, and 18 of 50 even from DINOv2-B to DINOv2-S. Noise as large as the rotation&rsquo;s error still plans 17 to 18 of 20: what fails is the error&rsquo;s structure, not its size. On Wall it keeps part of it (20 of 50 with DINOv3, native 30): reaching a door needs a coarse position, pushing a T into place needs a precise one.</dd>
       </div>
       <div>
         <dt><strong>Maps</strong>Nonlinear works</dt>
-        <dd><span class="verdict">Positive.</span>Linear maps recover about half of PushT (19 and 20 of 50 with DINOv3), a two-layer MLP almost all of it (40 of 50). With replanning, the DINOv3 ridge map reaches 48 of 50 on Wall, the same as native.</dd>
+        <dd><span class="verdict">Positive.</span>Linear maps recover about half of PushT (19 and 20 of 50 with DINOv3), a two-layer MLP almost all of it (40 of 50). A linear map trained through the world model instead of on the tokens reaches 38 of 50. With replanning, the DINOv3 ridge map reaches 48 of 50 on Wall, the same as native.</dd>
       </div>
       <div>
-        <dt><strong>Rollouts</strong>Errors mostly do not compound</dt>
-        <dd><span class="verdict">Mostly.</span>On PushT and Wall, over 10 predicted steps, the swapped world model&rsquo;s error relative to the native one shrinks in 39 of 40 real-map cases: there the loss sits at the encoder interface, not in the dynamics. On PointMaze it grows for the linear and MLP maps, by up to 1.7 times, so longer horizons may tell a different story.</dd>
+        <dt><strong>Rollouts</strong>Errors do not compound</dt>
+        <dd><span class="verdict">Finding.</span>On PushT and Wall, over 10 predicted steps, the swapped world model&rsquo;s error relative to the native one shrinks in all 40 real-map cases: there the loss sits at the encoder interface, not in the dynamics. On PointMaze it grows for the linear and MLP maps, by up to 1.7 times, so longer horizons may tell a different story.</dd>
       </div>
       <div>
         <dt><strong>Geometry vs function</strong>Who reads matters</dt>
-        <dd><span class="verdict">Finding.</span>The block&rsquo;s pose mostly survives every map, a random rotation included: a readout retrained on mapped features finds it within a few points of native ones. But a segmentation probe prefers the rotation (95% of its accuracy) while planning prefers ridge and the MLP. What tracks planning is whether the map keeps the order of nearby states (action-ranking agreement, Spearman 0.94 over 18 configurations), about as well as the map&rsquo;s error on task frames. Both are exploratory at this sample size.</dd>
+        <dd><span class="verdict">Finding.</span>The block&rsquo;s pose mostly survives every map, a random rotation included: a readout retrained on mapped features finds it within a few points of native ones. But a segmentation probe prefers the rotation (95% of its accuracy) while planning prefers ridge and the MLP. On PushT&rsquo;s own frames, object masks rank the maps as planning does, and maps fitted on natural images do not plan at all. What tracks planning is whether the map keeps the order of nearby states (action-ranking agreement, Spearman 0.88 over 22 configurations), about as well as the map&rsquo;s error on task frames. Both are exploratory at this sample size.</dd>
       </div>
       <div>
         <dt><strong>Glimpses</strong>One coarse look does most of it</dt>
-        <dd><span class="verdict">Partial.</span>One low-resolution view of the whole scene, a third of the pixels, plans 28 of 50 PushT episodes. Entropy-guided glimpses raise it to 33 of 50 after eight. A random first glimpse plans 1 of 50: what matters is seeing the whole scene, not how many pixels. Each glimpse count needs its own map.</dd>
+        <dd><span class="verdict">Partial.</span>One low-resolution view of the whole scene, a third of the pixels, plans 28 of 50 PushT episodes. Entropy-guided glimpses raise it to 33 of 50 after eight. A random first glimpse plans 2 of 50: what matters is seeing the whole scene, not how many pixels. Each glimpse count needs its own map. Native frames shrunk to the first glimpse&rsquo;s resolution still plan 44 of 50, so the gap comes from the canvas encoder and the map, not from the pixels.</dd>
       </div>
     </dl>
 
@@ -156,16 +156,16 @@
 
     <figure class="pk-chart" aria-labelledby="pkLineCap">
       <p class="pk-chart__title">PushT plans from a CanViT canvas, by number of glimpses</p>
-      <svg class="pk-line" viewBox="0 0 560 250" role="img" aria-label="Line chart. Entropy-guided coarse-to-fine: 28, 28, 30, 33 of 50 at 1, 2, 4, 8 glimpses. Coarse-to-fine: 28, 24, 25, 29. Random: 1, 10, 12, 19. Native full view: 43.">
+      <svg class="pk-line" viewBox="0 0 560 250" role="img" aria-label="Line chart. Entropy-guided coarse-to-fine: 28, 28, 30, 33 of 50 at 1, 2, 4, 8 glimpses. Coarse-to-fine: 28, 28, 26, 24. Random: 2, 7, 9, 12. Native full view: 43.">
         <g class="pk-line__grid"><line x1="48" x2="545" y1="210" y2="210"/><line x1="48" x2="545" y1="170" y2="170"/><line x1="48" x2="545" y1="130" y2="130"/><line x1="48" x2="545" y1="90" y2="90"/><line x1="48" x2="545" y1="50" y2="50"/><line x1="48" x2="545" y1="10" y2="10"/></g>
         <g class="pk-line__axis"><text x="38" y="214">0</text><text x="38" y="174">10</text><text x="38" y="134">20</text><text x="38" y="94">30</text><text x="38" y="54">40</text><text x="38" y="14">50</text><text x="80" y="238">1</text><text x="230" y="238">2</text><text x="380" y="238">4</text><text x="530" y="238">8</text></g>
         <line class="pk-line__native" x1="48" x2="545" y1="38" y2="38"/>
         <text class="pk-line__nat-label" x="545" y="31">native 43</text>
-        <polyline class="pk-line__s pk-line__s--rnd" points="80,206 230,170 380,162 530,134"/>
-        <polyline class="pk-line__s pk-line__s--c2f" points="80,98 230,114 380,110 530,94"/>
+        <polyline class="pk-line__s pk-line__s--rnd" points="80,202 230,182 380,174 530,162"/>
+        <polyline class="pk-line__s pk-line__s--c2f" points="80,98 230,98 380,106 530,114"/>
         <polyline class="pk-line__s pk-line__s--eg" points="80,98 230,98 380,90 530,78"/>
-        <g class="pk-line__pts pk-line__pts--rnd"><circle cx="80" cy="206" r="4.5"/><circle cx="230" cy="170" r="4.5"/><circle cx="380" cy="162" r="4.5"/><circle cx="530" cy="134" r="4.5"/></g>
-        <g class="pk-line__pts pk-line__pts--c2f"><circle cx="230" cy="114" r="4.5"/><circle cx="380" cy="110" r="4.5"/><circle cx="530" cy="94" r="4.5"/></g>
+        <g class="pk-line__pts pk-line__pts--rnd"><circle cx="80" cy="202" r="4.5"/><circle cx="230" cy="182" r="4.5"/><circle cx="380" cy="174" r="4.5"/><circle cx="530" cy="162" r="4.5"/></g>
+        <g class="pk-line__pts pk-line__pts--c2f"><circle cx="230" cy="98" r="4.5"/><circle cx="380" cy="106" r="4.5"/><circle cx="530" cy="114" r="4.5"/></g>
         <g class="pk-line__pts pk-line__pts--eg"><circle cx="80" cy="98" r="4.5"/><circle cx="230" cy="98" r="4.5"/><circle cx="380" cy="90" r="4.5"/><circle cx="530" cy="78" r="4.5"/></g>
       </svg>
       <ul class="pk-legend">
@@ -195,13 +195,15 @@
 
     <h2>Next</h2>
     <ul>
-      <li>A short arXiv note: the draft has all the results above.</li>
-      <li>Not run yet: glimpses that accumulate while the robot replans, planning from a middle layer of SigLIP&nbsp;2, and intuitive physics with V-JEPA&nbsp;2.</li>
+      <li>A short arXiv note: the draft has all the results above, now with the review controls and an audit rerun (15 to 20 December).</li>
+      <li>Planning from a middle layer of SigLIP&nbsp;2 (layer 6): 24 of 50 PushT plans, against 9 from its final layer.</li>
+      <li>Intuitive physics with V-JEPA&nbsp;2 as the world model: a weak negative. Native V-JEPA&nbsp;2 is itself at chance on shape constancy in this setup, and no mapped donor beats the floors.</li>
+      <li>Left for later: glimpses that accumulate while the robot replans (about 69 GPU hours).</li>
     </ul>
 
     <p class="proj-note">
       My earlier active vision project, <a class="inline-link" href="active-vision.html">foveated segmentation on reduced hardware</a>,
-      is paused while this one runs.
+      has restarted in a new phase: a segmenter trained on warped frames.
     </p>
 
     <div class="proj-cta">
