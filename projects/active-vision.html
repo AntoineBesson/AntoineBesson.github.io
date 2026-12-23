@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Active Vision on Reduced Hardware: foveated video segmentation on a single T4 GPU. Research by Antoine Besson, now training a warp-native segmenter." />
+  <meta name="description" content="Active Vision on Reduced Hardware: foveated video segmentation on a single T4 GPU. Research by Antoine Besson, now building its own segmentation network." />
   <title>Active Vision on Reduced Hardware | Antoine Besson</title>
   <link rel="stylesheet" href="../style.css?v=labelmap-5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -54,11 +54,9 @@
   <div class="proj-content">
 
     <p class="proj-note">
-      New phase, since 18 December 2026. Every method below keeps a frozen backbone. The project now trains its own
-      single-pass segmenter for the T4: DINOv3 ViT-S/16 reading a warped frame, with its rotary position embeddings given
-      the scene coordinates of each token, judged against the same model on a uniform frame at equal T4 latency.
-      Methods 7 to 11 are on hold, not dropped. An external audit of Methods 1 to 6 (18 December) left their verdicts
-      unchanged; its fixes are merged.
+      New phase, since 18 December 2026: instead of wrapping frozen backbones, the project now builds its own network
+      (see <a class="inline-link" href="#own-network">A network of my own</a>). Methods 7 to 11 are on hold, not dropped.
+      An external audit of Methods 1 to 6 (18 December) left their verdicts unchanged; its fixes are merged.
     </p>
 
     <h2>Question</h2>
@@ -69,7 +67,7 @@
       latency. It uses public data only.
     </p>
     <p>
-      I do not build a new segmentation model. I add a layer on top of existing real-time backbones, PIDNet-S and
+      Methods 1 to 10 do not build a new segmentation model. They add a layer on top of existing real-time backbones, PIDNet-S and
       BiSeNetV2: preprocessing (a low-resolution context view plus high-resolution crops), an optional persistent scene
       memory (a canvas), and a gaze policy that chooses which regions to inspect.
     </p>
@@ -162,11 +160,34 @@
       PIDNet-S&rsquo;s slow branch across frames, and so far only on train.
     </p>
 
+    <h2 id="own-network">A network of my own</h2>
+    <p>
+      Methods 1 to 10 wrap frozen public backbones. Since 18 December the project trains its own segmenters for the T4
+      and judges them against every public real-time model I could time: 25 models at five input sizes, on the same T4,
+      both in PyTorch FP16 and as TensorRT FP16 engines. A claim needs a win in both.
+    </p>
+    <ul>
+      <li><strong>First network:</strong> DINOv3 ViT-S/16 with an FPN decoder, trained on 15 Cityscapes cities and scored on
+        3 held-out ones. It trains well: 76.2 mIoU at 384&times;768 and 78.8 at 512&times;1024 (gate 1 passed on 21 December).</li>
+      <li><strong>Warps:</strong> a fixed horizon prior gains +0.7 points over the same model on uniform frames at equal
+        PyTorch time (+0.2 under TensorRT). Learned per-frame warps lose 0.2 to 2 points. Distillation from a Mask2Former
+        teacher adds +0.6 to +1.2.</li>
+      <li><strong>But not fast enough:</strong> the whole ViT family sits 2.4 to 3 points below the best public model at the
+        same T4 time (YOLO26-s/m, SCTNet-B), and a variant with a high-resolution detail stem stopped at its gate (74.2
+        against 77.5).</li>
+      <li><strong>Now, since 22 December:</strong> my own convolutional network, ConvSegNet: public ImageNet encoders
+        (HGNetV2, RepVGG, ResNet-18d) with a decoder at 1/8 resolution, with and without the horizon warp. It must first fit
+        the T4 time of YOLO26-s, in PyTorch and in TensorRT, before any training; then at most two training runs, each with its
+        win and stop scores fixed in advance.</li>
+    </ul>
+    <p>
+      These scores are on held-out training cities, one seed each. Official Cityscapes val is read once, at the end.
+    </p>
+
     <h2>Next</h2>
     <ul>
-      <li>Gate 0, latency before training, done on 19 December on a Colab T4: at 12 blocks the model costs 13.6 to 14.5&nbsp;ms at height 384 and about 19&nbsp;ms at height 448, about what PIDNet-S costs on the full frame. Both heights are the operating points; the plan&rsquo;s projections were optimistic by about 3&nbsp;ms.</li>
-      <li>Gate 1, submitted on 20 December: the uniform model trained on 15 Cityscapes cities and scored on 3 held-out ones, to check training before any warp.</li>
-      <li>Then the warps, with settings fixed before any run: a static horizon prior and a learned per-frame warp, each against the uniform model at the same measured latency.</li>
+      <li>ConvSegNet&rsquo;s speed gate on a Colab T4, then its training runs.</li>
+      <li>One final reading of official Cityscapes val for the chosen models.</li>
       <li>On hold: streamed T4 timing of Method 10&rsquo;s two PIDNet-S finalists, then a single reading on val.</li>
       <li>On hold: T4 timing of Method 7&rsquo;s two BiSeNetV2 finalists, and fine-tuning PIDNet-S and BiSeNetV2 on warped frames (Method&nbsp;11, gate&nbsp;0 passed on 2026-12-01).</li>
       <li>The same readings on an embedded GPU, where only the latency tables change.</li>
