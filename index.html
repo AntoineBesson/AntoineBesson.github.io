@@ -88,14 +88,15 @@
       <article class="research">
         <div class="research__head">
           <h3 class="research__title">Active Vision on Reduced Hardware</h3>
-          <p class="research__status research__status--paused">Paused &middot; 2026</p>
+          <p class="research__status">Ongoing &middot; 2026</p>
         </div>
 
         <p class="research__lede">
           Can a segmentation model look at less of each frame and still see enough? I add a foveation layer on top of
           existing real-time backbones (PIDNet-S, BiSeNetV2): a low-resolution context view, high-resolution glimpses
           picked by a gaze policy, and optionally a persistent memory of the scene. Each variant is judged end to end on a
-          single T4 GPU against the full-frame accuracy&ndash;latency curve on Cityscapes-VPS video.
+          single T4 GPU against the full-frame accuracy&ndash;latency curve on Cityscapes-VPS video. Since December the project
+          builds its own network instead, first a DINOv3 ViT and now a convolutional one, judged against 25 public real-time models at equal T4 time.
         </p>
 
         <figure class="research-fig" data-figure="glimpse" data-images="assets/research/street-saigon.jpg">
