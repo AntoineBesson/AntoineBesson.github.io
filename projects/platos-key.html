@@ -121,11 +121,11 @@
       </div>
       <div>
         <dt><strong>Geometry vs function</strong>Who reads matters</dt>
-        <dd><span class="verdict">Finding.</span>The block&rsquo;s pose mostly survives every map, a random rotation included: a readout retrained on mapped features finds it within a few points of native ones. But a segmentation probe prefers the rotation (95% of its accuracy) while planning prefers ridge and the MLP. On PushT&rsquo;s own frames, object masks rank the maps as planning does, and maps fitted on natural images do not plan at all. What tracks planning is whether the map keeps the order of nearby states (action-ranking agreement, Spearman 0.88 over 22 configurations), about as well as the map&rsquo;s error on task frames. Both are exploratory at this sample size.</dd>
+        <dd><span class="verdict">Finding.</span>The block&rsquo;s pose mostly survives every map, a random rotation included: a readout retrained on mapped features finds it within a few points of native ones. But a segmentation probe prefers the rotation (95% of its accuracy) while planning prefers ridge and the MLP. On PushT&rsquo;s own frames, object masks rank the maps as planning does, and maps fitted on natural images do not plan at all. What tracks planning is whether the map keeps the order of nearby states (action-ranking agreement, Spearman 0.88 over 22 configurations), about as well as the map&rsquo;s error on task frames, with one counterexample: the linear map trained through the world model has a larger error than ridge and plans twice as well. Both are exploratory at this sample size.</dd>
       </div>
       <div>
         <dt><strong>Glimpses</strong>One coarse look does most of it</dt>
-        <dd><span class="verdict">Partial.</span>One low-resolution view of the whole scene, a third of the pixels, plans 28 of 50 PushT episodes. Entropy-guided glimpses raise it to 33 of 50 after eight. A random first glimpse plans 2 of 50: what matters is seeing the whole scene, not how many pixels. Each glimpse count needs its own map. Native frames shrunk to the first glimpse&rsquo;s resolution still plan 44 of 50, so the gap comes from the canvas encoder and the map, not from the pixels.</dd>
+        <dd><span class="verdict">Partial.</span>One low-resolution view of the whole scene, a third of the pixels, plans 28 of 50 PushT episodes. Entropy-guided glimpses raise it to 33 of 50 after eight. A random first glimpse plans 2 of 50: what matters is seeing the whole scene, not how many pixels. Each glimpse count needs its own map. Native frames shrunk to the first glimpse&rsquo;s resolution still plan 44 of 50 on PushT, so there the gap comes from the canvas encoder and the map, not from the pixels. On Wall they drop to 20 of 50, from 30.</dd>
       </div>
     </dl>
 
@@ -203,7 +203,7 @@
 
     <p class="proj-note">
       My earlier active vision project, <a class="inline-link" href="active-vision.html">foveated segmentation on reduced hardware</a>,
-      has restarted in a new phase: a segmenter trained on warped frames.
+      has restarted in a new phase: training segmentation networks of my own.
     </p>
 
     <div class="proj-cta">

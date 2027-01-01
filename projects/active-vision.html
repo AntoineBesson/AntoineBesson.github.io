@@ -171,22 +171,29 @@
         3 held-out ones. It trains well: 76.2 mIoU at 384&times;768 and 78.8 at 512&times;1024 (gate 1 passed on 21 December).</li>
       <li><strong>Warps:</strong> a fixed horizon prior gains +0.7 points over the same model on uniform frames at equal
         PyTorch time (+0.2 under TensorRT). Learned per-frame warps lose 0.2 to 2 points. Distillation from a Mask2Former
-        teacher adds +0.6 to +1.2.</li>
-      <li><strong>But not fast enough:</strong> the whole ViT family sits 2.4 to 3 points below the best public model at the
-        same T4 time (YOLO26-s/m, SCTNet-B), and a variant with a high-resolution detail stem stopped at its gate (74.2
-        against 77.5).</li>
-      <li><strong>Now, since 22 December:</strong> my own convolutional network, ConvSegNet: public ImageNet encoders
-        (HGNetV2, RepVGG, ResNet-18d) with a decoder at 1/8 resolution, with and without the horizon warp. It must first fit
-        the T4 time of YOLO26-s, in PyTorch and in TensorRT, before any training; then at most two training runs, each with its
-        win and stop scores fixed in advance.</li>
+        teacher adds +0.6 to +1.2, and the horizon prior keeps its lead on top of it at the smallest input (+0.8, +0.7 under
+        TensorRT), but not from 576 pixels high.</li>
+      <li><strong>But not fast enough:</strong> before distillation the ViT networks sit 2.4 to 3 points below the best public
+        model at the same T4 time (YOLO26-s/m, SCTNet-B). With distillation and the horizon prior, 78.2 at 14.0&nbsp;ms is still
+        under YOLO26-s, 79.4 at 11.3&nbsp;ms. A variant with a high-resolution detail stem stopped at its gate (74.2 against 77.5).</li>
+      <li><strong>My own convolutional network, ConvSegNet:</strong> a RepVGG-A1 encoder with a decoder at 1/8 resolution. It
+        passed its speed gate on 23 December: 10.6&nbsp;ms at 640&times;1280 in PyTorch and 6.5&nbsp;ms in TensorRT, inside the time of
+        YOLO26-s. Its accuracy did not follow: 72.3 mIoU, where the stop value fixed in advance was 78.1. Copying DINOv3
+        features during training gives 72.9, and PIDNet&rsquo;s published recipe gives 69.2.</li>
+      <li><strong>Why it falls short:</strong> it scores about 86 on its training cities and 72 on the held-out ones, and the
+        gap sits mostly in rare large classes such as trucks, buses and trains. It fits the images it has; it needs better
+        pretraining or more varied images.</li>
+      <li><strong>Better pretraining:</strong> I had the encoder copy DINOv3 on 1.4 million unlabelled images. After 10 of 50
+        epochs it adds 1.5 points (73.8), under the 74.9 needed to go on, so I stopped it on 26 December and kept the weights.</li>
     </ul>
     <p>
-      These scores are on held-out training cities, one seed each. Official Cityscapes val is read once, at the end.
+      These scores are on held-out training cities, one seed each. The Mask2Former teacher was itself trained on those cities,
+      which may flatter the distilled networks. Official Cityscapes val is read once, at the end.
     </p>
 
     <h2>Next</h2>
     <ul>
-      <li>ConvSegNet&rsquo;s speed gate on a Colab T4, then its training runs.</li>
+      <li>ConvSegNet trained with about 20,000 extra Cityscapes images, labelled by the teacher. Under 76.0 at 640&times;1280, I plan to stop the convolutional line.</li>
       <li>One final reading of official Cityscapes val for the chosen models.</li>
       <li>On hold: streamed T4 timing of Method 10&rsquo;s two PIDNet-S finalists, then a single reading on val.</li>
       <li>On hold: T4 timing of Method 7&rsquo;s two BiSeNetV2 finalists, and fine-tuning PIDNet-S and BiSeNetV2 on warped frames (Method&nbsp;11, gate&nbsp;0 passed on 2026-12-01).</li>
